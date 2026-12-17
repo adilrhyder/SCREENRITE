@@ -1,0 +1,684 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Screenplay</title>
+<style>
+	html,
+	body {
+		margin: 0;
+		background: #fff;
+		color: #000;
+	}
+	::selection,
+	::-moz-selection {
+		background: #000;
+		color: #fff;
+	}
+	#titlepage {
+		position: fixed;
+		top: 2vh;
+		left: 2ch;
+		z-index: 2;
+		pointer-events: none;
+		display: flex;
+		flex-direction: column;
+		gap: 0.3em;
+		font:
+			10pt "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+	}
+	#titlepage input {
+		pointer-events: auto;
+		background: transparent;
+		border: 0;
+		outline-offset: 0.15em;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		width: 22ch;
+	}
+	#titlepage input::placeholder {
+		color: inherit;
+		opacity: 0.35;
+	}
+	#title {
+		font-weight: bold;
+	}
+	#byline {
+		opacity: 0.8;
+	}
+	#byline input {
+		width: 19ch;
+	}
+	#ed {
+		box-sizing: border-box;
+		max-width: 62ch;
+		margin: 0 auto;
+		padding: calc(4vh + 132px) 1ch 50vh;
+		outline: 0;
+		font:
+			12pt/1.3 "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+	}
+	#ed div {
+		min-height: 1.3em;
+		margin-top: 1.3em;
+		white-space: pre-wrap;
+	}
+	#ed div:first-child {
+		margin-top: 0;
+	}
+	#ed .scene,
+	#ed .character,
+	#ed .transition {
+		text-transform: uppercase;
+	}
+	#ed .scene {
+		font-weight: bold;
+	}
+	#ed .character {
+		margin-left: 22ch;
+	}
+	#ed .dialogue {
+		margin-left: 10ch;
+		max-width: 35ch;
+	}
+	#ed .dialogue.paren {
+		margin-left: 16ch;
+		max-width: 20ch;
+	}
+	#ed .transition {
+		text-align: right;
+	}
+	#ed .character + .dialogue,
+	#ed .dialogue + .dialogue {
+		margin-top: 0;
+	}
+	#bar {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		background: #fff;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6em;
+		padding: calc(2vh + 70px) 1ch 1.2vh;
+		pointer-events: none;
+		user-select: none;
+		font:
+			10pt "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+	}
+	#bar-row {
+		display: flex;
+		gap: 4ch;
+	}
+	#bar-row div {
+		text-align: center;
+		opacity: 0.4;
+	}
+	#bar-row div.active {
+		opacity: 1;
+		font-weight: bold;
+	}
+	#bar-row .key {
+		display: block;
+		font-size: 8pt;
+		margin-top: 0.2em;
+	}
+	#edge {
+		font-size: 8pt;
+		letter-spacing: 0.1em;
+		opacity: 0.3;
+	}
+	#fileActions {
+		position: absolute;
+		top: 2vh;
+		right: 2ch;
+		display: flex;
+		gap: 1.5ch;
+	}
+	.fileBtn {
+		pointer-events: auto;
+		background: none;
+		border: 0;
+		padding: 0;
+		cursor: pointer;
+		font:
+			10pt "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+		opacity: 0.5;
+	}
+	.fileBtn:hover {
+		opacity: 1;
+	}
+	#exportMenu {
+		position: absolute;
+		top: calc(2vh + 1.6em);
+		right: 2ch;
+		pointer-events: auto;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0.3em;
+	}
+	#exportMenu[hidden] {
+		display: none;
+	}
+	#exportMenu button {
+		background: none;
+		border: 0;
+		padding: 0;
+		cursor: pointer;
+		font:
+			9pt "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+		opacity: 0.6;
+	}
+	#exportMenu button:hover {
+		opacity: 1;
+	}
+	@media print {
+		#bar,
+		#exportMenu {
+			display: none !important;
+		}
+		#titlepage {
+			position: static;
+			display: block;
+			text-align: center;
+			padding: 2in 0.5in 1in;
+			font-size: 14pt;
+			break-after: page;
+			page-break-after: always;
+		}
+		#titlepage input {
+			width: 100%;
+			text-align: center;
+		}
+		#title {
+			font-size: 16pt;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
+		#byline {
+			margin-top: 0.8em;
+		}
+		#byline input {
+			display: block;
+			width: 60%;
+			margin: 0.3em auto 0;
+		}
+		#titlepage input::placeholder {
+			opacity: 0;
+		}
+		#ed {
+			max-width: none;
+			padding: 0 0.5in 1in;
+		}
+	}
+	@page {
+		margin: 1in;
+	}
+</style>
+<div id="titlepage">
+	<input id="title" placeholder="Enter title here..." autocomplete="off" />
+	<div id="byline">
+		by
+		<input
+			id="author"
+			placeholder="Enter author here..."
+			autocomplete="off"
+		/>
+	</div>
+</div>
+<div id="ed" spellcheck="false"></div>
+<div id="bar">
+	<div id="fileActions">
+		<button id="importBtn" class="fileBtn">Import</button>
+		<button id="exportBtn" class="fileBtn">Export</button>
+	</div>
+	<div id="exportMenu" hidden>
+		<button data-fmt="pdf">PDF</button>
+		<button data-fmt="fountain">Fountain</button>
+	</div>
+	<div id="bar-row">
+		<div data-t="scene">Scene<span class="key">Alt+1</span></div>
+		<div data-t="action">Action<span class="key">Alt+2</span></div>
+		<div data-t="character">Character<span class="key">Alt+3</span></div>
+		<div data-t="dialogue">Dialogue<span class="key">Alt+4</span></div>
+		<div data-t="transition">Transition<span class="key">Alt+5</span></div>
+	</div>
+	<div id="edge">TAB — CYCLE TYPE</div>
+</div>
+<script>
+	const ed = document.getElementById("ed"),
+		KEY = "screenplay";
+	const TYPES = ["scene", "action", "character", "dialogue", "transition"]; // Tab cycle
+	const NEXT = {
+		scene: "action",
+		action: "action",
+		character: "dialogue",
+		dialogue: "character",
+		transition: "scene",
+	};
+	const SCENE = /^(INT|EXT|EST|INT\.?\/EXT|I\/E)[. ]/i;
+	const CAPS = (s) => /[A-Z]/.test(s) && s === s.toUpperCase();
+	ed.contentEditable = "plaintext-only";
+	if (ed.contentEditable !== "plaintext-only") ed.contentEditable = "true";
+
+	/* ---------- Fountain -> elements ---------- */
+	function parse(src) {
+		const paras = [],
+			out = [];
+		let p = [],
+			bone = false;
+		for (const l of src.replace(/\r\n?/g, "\n").split("\n")) {
+			if (!l.trim()) {
+				if (p.length) paras.push(p);
+				p = [];
+			} else p.push(l);
+		}
+		if (p.length) paras.push(p);
+		paras.forEach((p, i) => {
+			const s = p.join("\n"),
+				f = p[0],
+				add = (t, x) => out.push({ t, s: x });
+			if (bone || f.startsWith("/*")) {
+				bone = !s.includes("*/");
+				return add("raw", s);
+			}
+			if (
+				i === 0 &&
+				/^(title|credit|authors?|source|draft date|date|contact|copyright|notes?|revision)\s*:/i.test(
+					f,
+				)
+			)
+				return add("raw", s);
+			if (/^(#|=|\[\[|~|>.*<$)/.test(f)) return add("raw", s);
+			if (f[0] === "!") return add("action", s.slice(1));
+			if (f[0] === "." && f[1] !== ".") return add("scene", s.slice(1));
+			if (SCENE.test(f)) return add("scene", s);
+			if (f[0] === ">") return add("transition", s.slice(1).trim());
+			if (p.length === 1 && /TO:$/.test(f) && CAPS(f))
+				return add("transition", s);
+			if (
+				p.length > 1 &&
+				(f[0] === "@" || CAPS(f.replace(/\(.*$/, "").trim()))
+			) {
+				add("character", f.replace(/^@/, ""));
+				return p.slice(1).forEach((l) => add("dialogue", l));
+			}
+			add("action", s);
+		});
+		return out;
+	}
+
+	/* ---------- pull Title:/Author: out of a loaded file's title page ---------- */
+	function splitTitlePage(text) {
+		const parts = text.replace(/\r\n?/g, "\n").split("\n\n");
+		if (
+			!/^(title|credit|authors?|source|draft date|date|contact|copyright|notes?|revision)\s*:/i.test(
+				parts[0] || "",
+			)
+		)
+			return { title: "", author: "", body: text };
+		let title = "",
+			author = "",
+			kept = [];
+		for (const l of parts[0].split("\n")) {
+			const tm = /^title\s*:\s*(.*)$/i.exec(l),
+				am = /^authors?\s*:\s*(.*)$/i.exec(l);
+			if (tm) title = tm[1].trim();
+			else if (am) author = am[1].trim();
+			else kept.push(l);
+		}
+		if (kept.length) parts[0] = kept.join("\n");
+		else parts.shift();
+		return { title, author, body: parts.join("\n\n") };
+	}
+
+	/* ---------- elements (the DOM) -> Fountain ---------- */
+	function ser() {
+		let out = "",
+			prev = "";
+		for (const b of ed.children) {
+			const t = b.dataset.t;
+			let s = b.textContent;
+			if (!s.trim()) continue;
+			if (t === "scene") {
+				s = s.toUpperCase();
+				if (!SCENE.test(s)) s = "." + s;
+			} else if (t === "character") s = s.toUpperCase();
+			else if (t === "transition") {
+				s = s.toUpperCase();
+				if (!/TO:$/.test(s)) s = ">" + s;
+			} else if (
+				t === "action" &&
+				(SCENE.test(s) ||
+					/^[!.@~=#>\[]|^\/\*/.test(s) ||
+					(s.includes("\n") && CAPS(s.split("\n")[0])) ||
+					(/TO:$/.test(s) && CAPS(s)))
+			)
+				s = "!" + s;
+			const glue =
+				t === "dialogue" &&
+				(prev === "character" || prev === "dialogue")
+					? "\n"
+					: "\n\n";
+			out += (out ? glue : "") + s;
+			prev = t;
+		}
+		return out;
+	}
+
+	/* ---------- DOM helpers ---------- */
+	const setText = (b, s) => {
+		b.textContent = s;
+		if (!s) b.appendChild(document.createElement("br"));
+	};
+	const sty = (b) => {
+		const t = b.dataset.t;
+		b.className =
+			t === "dialogue" && /^\s*\(/.test(b.textContent)
+				? "dialogue paren"
+				: t;
+	};
+	const mk = (t, s = "") => {
+		const d = document.createElement("div");
+		d.dataset.t = t;
+		setText(d, s);
+		sty(d);
+		return d;
+	};
+	const render = (els) =>
+		ed.replaceChildren(
+			...(els.length ? els : [{ t: "scene", s: "" }]).map((x) =>
+				mk(x.t, x.s),
+			),
+		);
+	const caret = (b, o) => {
+		const r = document.createRange(),
+			n = b.firstChild;
+		n && n.nodeType === 3 ? r.setStart(n, o) : r.setStart(b, 0);
+		r.collapse(true);
+		const s = getSelection();
+		s.removeAllRanges();
+		s.addRange(r);
+		b.scrollIntoView({ block: "nearest" });
+	};
+	const cur = () => {
+		const s = getSelection();
+		let n = s.anchorNode;
+		if (!n) return null;
+		if (n === ed)
+			n = ed.children[Math.min(s.anchorOffset, ed.children.length - 1)];
+		while (n && n.parentNode !== ed) n = n.parentNode;
+		return n;
+	};
+	const off = (b) => {
+		const r = getSelection().getRangeAt(0),
+			p = document.createRange();
+		p.selectNodeContents(b);
+		p.setEnd(r.startContainer, r.startOffset);
+		return p.toString().length;
+	};
+
+	/* ---------- element-type bar ---------- */
+	const bar = document.getElementById("bar-row");
+	const updateBar = () => {
+		const b = cur();
+		if (!b) return;
+		const t = b.dataset.t;
+		for (const item of bar.children)
+			item.classList.toggle("active", item.dataset.t === t);
+	};
+	document.addEventListener("selectionchange", updateBar);
+
+	/* ---------- title page fields ---------- */
+	const titleEl = document.getElementById("title"),
+		authorEl = document.getElementById("author");
+
+	/* ---------- autosave ---------- */
+	let timer;
+	const flush = () => {
+		try {
+			localStorage.setItem(KEY, ser());
+			localStorage.setItem(KEY + ":title", titleEl.value);
+			localStorage.setItem(KEY + ":author", authorEl.value);
+		} catch (e) {}
+	};
+	const save = () => {
+		clearTimeout(timer);
+		timer = setTimeout(flush, 400);
+	};
+	addEventListener("pagehide", flush);
+	titleEl.addEventListener("input", save);
+	authorEl.addEventListener("input", save);
+
+	/* ---------- editing ---------- */
+	ed.addEventListener("keydown", (e) => {
+		const b = cur();
+		if (!b) return;
+		const sel = getSelection();
+		if (e.key === "Tab") {
+			// cycle element type
+			e.preventDefault();
+			const i = TYPES.indexOf(b.dataset.t);
+			b.dataset.t =
+				TYPES[
+					i < 0
+						? 0
+						: (i + (e.shiftKey ? TYPES.length - 1 : 1)) %
+							TYPES.length
+				];
+			sty(b);
+			updateBar();
+			save();
+		} else if (e.altKey && /^[1-5]$/.test(e.key)) {
+			// jump straight to a type
+			e.preventDefault();
+			b.dataset.t = TYPES[+e.key - 1];
+			sty(b);
+			updateBar();
+			save();
+		} else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+			// new element
+			e.preventDefault();
+			sel.deleteFromDocument();
+			const c = cur() || b,
+				o = off(c),
+				t = c.textContent,
+				rest = t.slice(o),
+				head = t.slice(0, o);
+			setText(c, head);
+			sty(c);
+			const type = rest
+				? c.dataset.t
+				: c.classList.contains("paren")
+					? "dialogue"
+					: c.dataset.t === "character" && !head.trim()
+						? "action"
+						: NEXT[c.dataset.t] || "action";
+			const n = mk(type, rest);
+			c.after(n);
+			caret(n, 0);
+			save();
+		} else if (
+			sel.isCollapsed &&
+			e.key === "Backspace" &&
+			off(b) === 0 &&
+			b.previousElementSibling
+		) {
+			e.preventDefault(); // pull line up into previous element
+			const p = b.previousElementSibling,
+				l = p.textContent.length;
+			if (!l) {
+				p.remove();
+				caret(b, 0);
+			} else {
+				setText(p, p.textContent + b.textContent);
+				b.remove();
+				sty(p);
+				caret(p, l);
+			}
+			save();
+		} else if (
+			sel.isCollapsed &&
+			e.key === "Delete" &&
+			off(b) === b.textContent.length &&
+			b.nextElementSibling
+		) {
+			e.preventDefault();
+			const n = b.nextElementSibling,
+				l = b.textContent.length;
+			setText(b, b.textContent + n.textContent);
+			n.remove();
+			sty(b);
+			caret(b, l);
+			save();
+		}
+	});
+	ed.addEventListener("input", () => {
+		if (!ed.firstElementChild) {
+			render([]);
+			caret(ed.firstChild, 0);
+		}
+		const b = cur();
+		if (b) {
+			if (!b.dataset.t) b.dataset.t = "action";
+			sty(b);
+			updateBar();
+		}
+		save();
+	});
+	ed.addEventListener("paste", (e) => {
+		e.preventDefault();
+		const x = e.clipboardData.getData("text/plain");
+		if (!x.includes("\n"))
+			return void document.execCommand("insertText", false, x);
+		const els = parse(x).map((o) => mk(o.t, o.s));
+		if (!els.length) return;
+		const b = cur();
+		if (!b) ed.append(...els);
+		else if (b.textContent.trim()) b.after(...els);
+		else b.replaceWith(...els);
+		const l = els[els.length - 1];
+		caret(l, l.textContent.length);
+		save();
+	});
+
+	/* ---------- files: Ctrl/Cmd+S saves .fountain, Ctrl/Cmd+O opens ---------- */
+	const picker = Object.assign(document.createElement("input"), {
+		type: "file",
+		accept: ".fountain,.txt",
+	});
+	picker.onchange = async () => {
+		const f = picker.files[0];
+		if (!f) return;
+		const sp = splitTitlePage(await f.text());
+		titleEl.value = sp.title;
+		authorEl.value = sp.author;
+		render(parse(sp.body));
+		caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
+		flush();
+	};
+
+	/* ---------- export ---------- */
+	const composedText = () => {
+		const title = titleEl.value.trim(),
+			author = authorEl.value.trim();
+		let head = "";
+		if (title) head += "Title: " + title + "\n";
+		if (author) head += "Author: " + author + "\n";
+		return (head ? head + "\n" : "") + ser();
+	};
+	const filenameBase = () =>
+		(titleEl.value.trim() || ser().split("\n", 1)[0] || "")
+			.replace(/[^\w ]+/g, "")
+			.trim()
+			.slice(0, 40) || "screenplay";
+	const downloadFountain = () => {
+		const a = Object.assign(document.createElement("a"), {
+			href: URL.createObjectURL(
+				new Blob([composedText() + "\n"], { type: "text/plain" }),
+			),
+			download: filenameBase() + ".fountain",
+		});
+		a.click();
+		URL.revokeObjectURL(a.href);
+	};
+	const exportPDF = () => print(); // print stylesheet formats the page; "Save as PDF" in the dialog
+
+	const importBtn = document.getElementById("importBtn");
+	importBtn.addEventListener("click", () => picker.click());
+
+	const exportBtn = document.getElementById("exportBtn"),
+		exportMenu = document.getElementById("exportMenu");
+	exportBtn.addEventListener(
+		"click",
+		() => (exportMenu.hidden = !exportMenu.hidden),
+	);
+	exportMenu.addEventListener("click", (e) => {
+		const fmt = e.target.dataset.fmt;
+		if (!fmt) return;
+		exportMenu.hidden = true;
+		if (fmt === "fountain") downloadFountain();
+		else exportPDF();
+	});
+	addEventListener("click", (e) => {
+		if (
+			!exportMenu.hidden &&
+			e.target !== exportBtn &&
+			!exportMenu.contains(e.target)
+		)
+			exportMenu.hidden = true;
+	});
+
+	addEventListener("keydown", (e) => {
+		if (!(e.ctrlKey || e.metaKey)) return;
+		if (e.key === "s") {
+			e.preventDefault();
+			downloadFountain();
+		} else if (e.key === "o") {
+			e.preventDefault();
+			picker.click();
+		}
+	});
+
+	/* ---------- start ---------- */
+	let saved = "",
+		savedTitle = "",
+		savedAuthor = "";
+	try {
+		saved = localStorage.getItem(KEY) || "";
+		savedTitle = localStorage.getItem(KEY + ":title") || "";
+		savedAuthor = localStorage.getItem(KEY + ":author") || "";
+	} catch (e) {}
+	if (!savedTitle && !savedAuthor) {
+		const sp = splitTitlePage(saved);
+		if (sp.title || sp.author) {
+			savedTitle = sp.title;
+			savedAuthor = sp.author;
+			saved = sp.body;
+		}
+	}
+	titleEl.value = savedTitle;
+	authorEl.value = savedAuthor;
+	render(parse(saved));
+	ed.focus();
+	caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
+	updateBar();
+</script>
