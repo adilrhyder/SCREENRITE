@@ -47,15 +47,14 @@
 	}
 
 	/* ============================================================
-     TITLE PAGE WIDGET (top-left corner: Title / "by" / Author)
+     TITLE PAGE WIDGET (top-left corner: Title, Author, save status)
      ============================================================ */
 
 	/* #titlepage is the small box in the top-left corner holding the
      Title and Author fields. "position: fixed" keeps it glued to
      that spot on screen even if the document below is scrolled.
-     "pointer-events: none" makes clicks pass straight through this
-     box by default, so it doesn't block anything underneath — the
-     next rule turns clicking back on just for the fields inside it. */
+     "pointer-events: none" makes clicks pass through by default; the
+     text inputs and autosave toggle opt back in below. */
 	#titlepage {
 		position: fixed;
 		top: 2vh;
@@ -96,6 +95,27 @@
 	#titlepage input::placeholder {
 		color: inherit;
 		opacity: 0.35;
+	}
+	#saveStatus {
+		min-height: 1em;
+		font-size: 8pt;
+		opacity: 0.5;
+	}
+	#autosaveToggle {
+		pointer-events: auto;
+		background: transparent;
+		border: 0;
+		padding: 0;
+		color: inherit;
+		font: inherit;
+		font-size: 8pt;
+		text-align: left;
+		text-decoration: underline;
+		cursor: pointer;
+		opacity: 0.5;
+	}
+	#autosaveToggle:hover {
+		opacity: 1;
 	}
 
 	#title {
@@ -256,7 +276,7 @@
 		opacity: 0.3;
 	}
 
-	/* #fileActions holds the Import and Export buttons, pinned to the
+	/* #fileActions holds the Import and Export buttons in the
      top-right corner. */
 	#fileActions {
 		position: absolute;
@@ -294,7 +314,7 @@
      shown/hidden by JavaScript whenever Export is clicked. */
 	#exportMenu {
 		position: absolute;
-		top: calc(2vh + 1.6em);
+		top: calc(2vh + 2.8em);
 		right: 2ch;
 		pointer-events: auto;
 		display: flex;
@@ -366,6 +386,10 @@
 		#byline {
 			margin-top: 0.8em;
 		}
+		#saveStatus,
+		#autosaveToggle {
+			display: none;
+		}
 
 		/* On screen, "by" and the author's name sit on the same line.
        When printing, the author field becomes a block-level element
@@ -403,13 +427,8 @@
      THE PAGE'S VISIBLE CONTENT
      ================================================================ -->
 
-<!-- Title page widget: a Title field, a "by" label, and an Author
-     field. These are ordinary HTML <input> text boxes; the CSS above
-     (see #titlepage) is what makes them look borderless and minimal
-     instead of like typical gray browser input boxes. "placeholder"
-     is the faint hint text shown while a field is empty.
-     "autocomplete=off" tells the browser not to suggest previously
-     typed values from its own memory. -->
+<!-- Title page widget: Title and Author fields, plus save status and
+     the autosave toggle. -->
 <div id="titlepage">
 	<input
 		id="title"
@@ -420,6 +439,10 @@
 		by
 		<input id="author" placeholder="your name here..." autocomplete="off" />
 	</div>
+	<div id="saveStatus" role="status" aria-live="polite"></div>
+	<button id="autosaveToggle" type="button" aria-pressed="true">
+		Autosave: On
+	</button>
 </div>
 
 <!-- The screenplay editor itself. This <div> starts out empty here
@@ -436,9 +459,8 @@
 <div id="ed" spellcheck="false"></div>
 
 <!-- The bar fixed to the top of the screen: Import/Export buttons,
-     the (initially hidden) PDF/Fountain export menu, the row showing
-     the five line types with their Alt+1…Alt+5 shortcuts, and the
-     small Tab reminder underneath. -->
+     the (initially hidden) export menu, the row showing the five line
+     types with their shortcuts, and a Tab reminder. -->
 <div id="bar">
 	<div id="fileActions">
 		<button id="importBtn" class="fileBtn">Import</button>
@@ -846,27 +868,137 @@
 		authorEl = document.getElementById("author");
 
 	/* ---------- autosave ----------
-   Automatically saves the current work to the browser's local
-   storage (so it's still there after closing the tab and coming back
-   later), without saving on every single keystroke, which would be
-   wasteful. Instead, every edit resets a short (400 millisecond)
-   timer, and the actual save only happens once typing has paused for
-   that long. */
-	let timer;
-	const flush = () => {
+   Keep a local recovery draft, and in the desktop app also save to
+   the last file chosen through Export > Fountain. */
+	let timer,
+		diskSaveQueue = Promise.resolve(),
+		lastDiskSaveError = "",
+		localStorageSaveError = "",
+		saveRevision = 0,
+		autosaveEnabled = true;
+	const tauriCore = () => window.__TAURI__ && window.__TAURI__.core;
+	try {
+		autosaveEnabled = localStorage.getItem(KEY + ":autosave") !== "off";
+	} catch (error) {
+		console.error("Could not read the autosave preference:", error);
+	}
+	const saveStatus = document.getElementById("saveStatus");
+	const autosaveToggle = document.getElementById("autosaveToggle");
+	const setSaveStatus = (message, error = "") => {
+		saveStatus.textContent = message;
+		saveStatus.title = error;
+	};
+	const updateAutosaveToggle = () => {
+		autosaveToggle.textContent = "Autosave: " + (autosaveEnabled ? "On" : "Off");
+		autosaveToggle.setAttribute("aria-pressed", String(autosaveEnabled));
+	};
+	const reportFileSaveError = (error, revision = saveRevision) => {
+		const message = String(error);
+		if (message !== lastDiskSaveError)
+			console.error("Fountain autosave failed:", error);
+		lastDiskSaveError = message;
+		if (revision === saveRevision) setSaveStatus("Save failed", message);
+	};
+	const reportImportError = (error) => {
+		console.error("Fountain import failed:", error);
+		setSaveStatus("Open failed", String(error));
+	};
+	const queueDiskSave = (contents, revision, manual = false) => {
+		const core = tauriCore();
+		if (!core)
+			return Promise.resolve({ saved: false, error: null });
+		const operation = diskSaveQueue.then(() => {
+			if (!manual && !autosaveEnabled) return false;
+			return core.invoke("autosave_fountain_file", { contents });
+		});
+		diskSaveQueue = operation.then(
+			(saved) => {
+				lastDiskSaveError = "";
+				if (revision === saveRevision) {
+					const message = localStorageSaveError
+						? saved
+							? "File saved; draft failed"
+							: "Draft save failed"
+						: saved
+							? "Saved to file"
+							: "Draft saved locally · Export to save";
+					setSaveStatus(message, localStorageSaveError);
+				}
+				return { saved, error: null };
+			},
+			(error) => {
+				reportFileSaveError(error, revision);
+				return { saved: false, error };
+			},
+		);
+		return diskSaveQueue;
+	};
+	const saveLocalDraft = () => {
 		try {
 			localStorage.setItem(KEY, ser());
 			localStorage.setItem(KEY + ":title", titleEl.value);
 			localStorage.setItem(KEY + ":author", authorEl.value);
-		} catch (e) {} // local storage can fail (e.g. in private browsing) — fail silently
+			localStorageSaveError = "";
+			return true;
+		} catch (error) {
+			localStorageSaveError = String(error);
+			console.error("Could not save the local screenplay draft:", error);
+			return false;
+		}
+	};
+	const flush = (manual = false) => {
+		clearTimeout(timer);
+		timer = null;
+		if (!manual && !autosaveEnabled) {
+			setSaveStatus("Autosave off");
+			return;
+		}
+		const revision = ++saveRevision;
+		const draftSaved = saveLocalDraft();
+		if (tauriCore()) {
+			setSaveStatus(manual ? "Saving..." : "Autosaving...", localStorageSaveError);
+			queueDiskSave(composedText(), revision, manual);
+		} else if (!draftSaved) {
+			setSaveStatus("Draft save failed", localStorageSaveError);
+		} else {
+			setSaveStatus("Draft saved locally");
+		}
 	};
 	const save = () => {
 		clearTimeout(timer);
-		timer = setTimeout(flush, 400);
+		if (!autosaveEnabled) {
+			setSaveStatus("Autosave off");
+			return;
+		}
+		saveRevision += 1;
+		setSaveStatus("Changes pending...");
+		timer = setTimeout(() => flush(), 400);
 	};
+	updateAutosaveToggle();
+	autosaveToggle.addEventListener("click", () => {
+		autosaveEnabled = !autosaveEnabled;
+		updateAutosaveToggle();
+		let preferenceError = "";
+		try {
+			localStorage.setItem(KEY + ":autosave", autosaveEnabled ? "on" : "off");
+		} catch (error) {
+			preferenceError = String(error);
+			console.error("Could not save the autosave preference:", error);
+		}
+		if (autosaveEnabled) {
+			save();
+		} else {
+			clearTimeout(timer);
+			timer = null;
+			saveRevision += 1;
+			setSaveStatus("Autosave off");
+		}
+		if (preferenceError)
+			setSaveStatus("Autosave setting not saved", preferenceError);
+	});
 	// Also save right away if the page is about to be closed or
 	// navigated away from, so nothing typed in the last 400ms is lost.
-	addEventListener("pagehide", flush);
+	addEventListener("pagehide", () => flush());
 	titleEl.addEventListener("input", save);
 	authorEl.addEventListener("input", save);
 
@@ -1070,24 +1202,35 @@
 		save();
 	});
 
-	/* ---------- files: Ctrl/Cmd+S saves .fountain, Ctrl/Cmd+O opens ----------
-   Browsers won't let a web page silently read files off disk, so to
-   open a file the app creates its own invisible <input type="file">
-   element and "clicks" it with code, which pops up the normal
-   operating-system file picker as if a person had clicked it. */
+	/* ---------- files: import and export ----------
+   The browser uses an invisible file input for import; the Tauri app
+   uses a native picker so the selected path can be tracked for saving. */
 	const picker = Object.assign(document.createElement("input"), {
 		type: "file",
 		accept: ".fountain,.txt",
 	});
-	picker.onchange = async () => {
-		const f = picker.files[0];
-		if (!f) return; // the picker may have been cancelled
-		const sp = splitTitlePage(await f.text()); // read the file's text and pull out Title:/Author: if present
+	const loadImportedText = (text) => {
+		const sp = splitTitlePage(text);
+		clearTimeout(timer);
+		timer = null;
+		saveRevision += 1;
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
 		render(parse(sp.body));
 		caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
-		flush();
+
+		if (!autosaveEnabled) {
+			setSaveStatus("Autosave off");
+		} else if (saveLocalDraft()) {
+			setSaveStatus(tauriCore() ? "File opened; autosave ready" : "Draft saved locally");
+		} else {
+			setSaveStatus("Draft save failed", localStorageSaveError);
+		}
+	};
+	picker.onchange = async () => {
+		const f = picker.files[0];
+		if (!f) return; // the picker may have been cancelled
+		loadImportedText(await f.text());
 	};
 
 	/* ---------- export ----------
@@ -1117,21 +1260,51 @@
 			.trim()
 			.slice(0, 40) || "screenplay";
 
-	// Trigger a download of the screenplay as a .fountain text file.
-	// Browsers have no direct "save this text as a file" function, so
-	// the standard trick is used here: wrap the text in a Blob (an
-	// in-memory, file-like object), create a temporary, invisible link
-	// (<a>) pointing at it with a "download" attribute, and click that
-	// link with code.
-	const downloadFountain = () => {
+	// Use a native Save dialog in the Tauri app; retain browser downloads
+	// when this page is opened outside the desktop shell.
+	const downloadFountain = async () => {
+		if (tauriCore()) {
+			await diskSaveQueue;
+			const revision = saveRevision;
+			const contents = composedText();
+			setSaveStatus("Choose save location...");
+			try {
+				const saved = await tauriCore().invoke("save_fountain_file", {
+					suggestedName: filenameBase() + ".fountain",
+					contents,
+				});
+				lastDiskSaveError = "";
+				if (saved) {
+					const draftSaved = saveLocalDraft();
+					if (revision === saveRevision)
+						setSaveStatus(
+							draftSaved ? "Saved to file" : "File saved; draft failed",
+							localStorageSaveError,
+						);
+				} else if (revision === saveRevision) {
+					setSaveStatus("Save cancelled", localStorageSaveError);
+				}
+			} catch (error) {
+				reportFileSaveError(error, revision);
+			}
+			return;
+		}
+
+		const contents = composedText();
 		const a = Object.assign(document.createElement("a"), {
 			href: URL.createObjectURL(
-				new Blob([composedText() + "\n"], { type: "text/plain" }),
+				new Blob([contents + "\n"], { type: "text/plain" }),
 			),
 			download: filenameBase() + ".fountain",
 		});
 		a.click();
 		URL.revokeObjectURL(a.href); // clean up the temporary object URL afterwards
+		if (saveLocalDraft()) setSaveStatus("Exported");
+		else setSaveStatus("Exported; draft failed", localStorageSaveError);
+	};
+	const saveCurrentFountain = () => {
+		clearTimeout(timer);
+		flush(true);
 	};
 
 	// "Exporting as PDF" is really just opening the browser's built-in
@@ -1140,9 +1313,33 @@
 	// and screenplay, instead of a copy of the on-screen editing view.
 	const exportPDF = () => print(); // the print stylesheet formats the page; "Save as PDF" happens in the dialog
 
-	// Wire the Import button up to open the file picker defined above.
+	// Use a native file picker in Tauri and the browser input otherwise.
 	const importBtn = document.getElementById("importBtn");
-	importBtn.addEventListener("click", () => picker.click());
+	importBtn.addEventListener("click", async () => {
+		const core = tauriCore();
+		if (!core) {
+			picker.click();
+			return;
+		}
+
+		const pendingTimer = timer !== undefined && timer !== null;
+		if (pendingTimer && autosaveEnabled) flush();
+		const previousSave = await diskSaveQueue;
+		if (pendingTimer && autosaveEnabled && previousSave && previousSave.error)
+			return;
+
+		setSaveStatus("Choose file to open...");
+		try {
+			const contents = await core.invoke("import_fountain_file");
+			if (contents === null) {
+				setSaveStatus("Open cancelled");
+				return;
+			}
+			loadImportedText(contents);
+		} catch (error) {
+			reportImportError(error);
+		}
+	});
 
 	// Wire the Export button up to show/hide its small PDF/Fountain menu,
 	// and wire that menu up so clicking either option exports in that
@@ -1171,14 +1368,13 @@
 			exportMenu.hidden = true;
 	});
 
-	// Keyboard shortcuts: Ctrl+S (or Cmd+S on a Mac) downloads a .fountain
-	// file; Ctrl+O (or Cmd+O) opens the file picker. These work no matter
-	// where on the page the cursor currently is.
+	// Ctrl+S flushes autosave without opening a dialog. Ctrl+O opens
+	// the file picker.
 	addEventListener("keydown", (e) => {
 		if (!(e.ctrlKey || e.metaKey)) return;
 		if (e.key === "s") {
 			e.preventDefault();
-			downloadFountain();
+			saveCurrentFountain();
 		} else if (e.key === "o") {
 			e.preventDefault();
 			picker.click();
@@ -1218,4 +1414,6 @@
 	ed.focus();
 	caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 	updateBar();
+	if (autosaveEnabled) flush();
+	else setSaveStatus("Autosave off");
 </script>
