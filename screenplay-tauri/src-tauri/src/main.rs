@@ -133,5 +133,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running the Screenplay app");
+        .expect("error while running the ScreenRite app");
 }

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  SCREENPLAY — a tiny, dependency-free screenwriting app.
+  ScreenRite — a tiny, dependency-free screenwriting app.
 
   This is a single HTML file. That means the page's structure (HTML),
   its appearance (CSS, inside the <style> tag), and its behavior
@@ -18,7 +18,7 @@
 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Screenplay</title>
+<title>ScreenRite</title>
 <style>
 	/* ============================================================
      BASIC PAGE SETUP
@@ -47,19 +47,21 @@
 	}
 
 	/* ============================================================
-     TITLE PAGE WIDGET (top-left corner: Title, Author, save status)
+     TITLE PAGE WIDGET (top-left corner: Title and Author)
      ============================================================ */
 
 	/* #titlepage is the small box in the top-left corner holding the
      Title and Author fields. "position: fixed" keeps it glued to
      that spot on screen even if the document below is scrolled.
      "pointer-events: none" makes clicks pass through by default; the
-     text inputs and autosave toggle opt back in below. */
+     text inputs opt back in below. */
 	#titlepage {
 		position: fixed;
 		top: 2vh;
-		left: 2ch;
+		left: 2vw;
 		z-index: 2;
+		box-sizing: border-box;
+		width: auto;
 		pointer-events: none;
 		display: flex;
 		flex-direction: column;
@@ -97,9 +99,16 @@
 		opacity: 0.35;
 	}
 	#saveStatus {
-		min-height: 1em;
 		font-size: 8pt;
 		opacity: 0.5;
+		white-space: nowrap;
+	}
+	#saveControls {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.1em;
+		white-space: nowrap;
 	}
 	#autosaveToggle {
 		pointer-events: auto;
@@ -108,8 +117,9 @@
 		padding: 0;
 		color: inherit;
 		font: inherit;
-		font-size: 8pt;
-		text-align: left;
+		font-size: 7pt;
+		text-align: center;
+		line-height: 1;
 		text-decoration: underline;
 		cursor: pointer;
 		opacity: 0.5;
@@ -119,6 +129,7 @@
 	}
 
 	#title {
+		font-size: 10pt;
 		font-weight: bold;
 	} /* the Title field is shown in bold */
 
@@ -231,13 +242,14 @@
 		position: fixed;
 		top: 0;
 		left: 0;
-		right: 0;
+		box-sizing: border-box;
+		width: 100%;
 		background: #fff;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.6em;
-		padding: calc(2vh + 70px) 1ch 1.2vh;
+		padding: calc(2vh + 70px) 0 1.2vh;
 		pointer-events: none;
 		user-select: none;
 		font:
@@ -245,6 +257,16 @@
 			"Courier New",
 			Courier,
 			monospace;
+	}
+	#brandLogo {
+		position: absolute;
+		top: calc(2vh - 3px);
+		left: 50%;
+		transform: translateX(-50%);
+		display: block;
+		width: 24px;
+		height: 24px;
+		object-fit: contain;
 	}
 
 	/* #bar-row is the row of five words: Scene, Action, Character,
@@ -276,14 +298,32 @@
 		opacity: 0.3;
 	}
 
-	/* #fileActions holds the Import and Export buttons in the
-     top-right corner. */
+	/* #fileActions anchors the file buttons and save information to the
+     top-right corner, opposite the title and author. */
 	#fileActions {
 		position: absolute;
 		top: 2vh;
-		right: 2ch;
+		right: 2vw;
+		width: max-content;
 		display: flex;
-		gap: 1.5ch;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.65em;
+	}
+	#fileButtons {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		column-gap: 2ch;
+	}
+	#fileButtons button:first-child {
+		justify-self: start;
+	}
+	#fileButtons button:last-child {
+		justify-self: end;
+	}
+	#fileDivider {
+		opacity: 0.35;
 	}
 
 	/* .fileBtn is a shared style for both the Import and Export
@@ -314,8 +354,8 @@
      shown/hidden by JavaScript whenever Export is clicked. */
 	#exportMenu {
 		position: absolute;
-		top: calc(2vh + 2.8em);
-		right: 2ch;
+		top: calc(2vh + 4em);
+		right: 2vw;
 		pointer-events: auto;
 		display: flex;
 		flex-direction: column;
@@ -367,6 +407,8 @@
        whatever comes after the title page to start on a new page. */
 		#titlepage {
 			position: static;
+			transform: none;
+			width: auto;
 			display: block;
 			text-align: center;
 			padding: 2in 0.5in 1in;
@@ -427,8 +469,7 @@
      THE PAGE'S VISIBLE CONTENT
      ================================================================ -->
 
-<!-- Title page widget: Title and Author fields, plus save status and
-     the autosave toggle. -->
+<!-- Title page widget: Title and Author fields. -->
 <div id="titlepage">
 	<input
 		id="title"
@@ -439,10 +480,6 @@
 		by
 		<input id="author" placeholder="your name here..." autocomplete="off" />
 	</div>
-	<div id="saveStatus" role="status" aria-live="polite"></div>
-	<button id="autosaveToggle" type="button" aria-pressed="true">
-		Autosave: On
-	</button>
 </div>
 
 <!-- The screenplay editor itself. This <div> starts out empty here
@@ -458,13 +495,23 @@
      constantly. -->
 <div id="ed" spellcheck="false"></div>
 
-<!-- The bar fixed to the top of the screen: Import/Export buttons,
-     the (initially hidden) export menu, the row showing the five line
-     types with their shortcuts, and a Tab reminder. -->
+<!-- The bar fixed to the top of the screen: Import/Export buttons and
+     save controls, the (initially hidden) export menu, the row showing
+     the five line types with their shortcuts, and a Tab reminder. -->
 <div id="bar">
+	<img id="brandLogo" src="Logo.png" alt="ScreenRite" />
 	<div id="fileActions">
-		<button id="importBtn" class="fileBtn">Import</button>
-		<button id="exportBtn" class="fileBtn">Export</button>
+		<div id="fileButtons">
+			<button id="importBtn" class="fileBtn">Import</button>
+			<span id="fileDivider" aria-hidden="true">|</span>
+			<button id="exportBtn" class="fileBtn">Export</button>
+		</div>
+		<div id="saveControls">
+			<div id="saveStatus" role="status" aria-live="polite"></div>
+			<button id="autosaveToggle" type="button" aria-pressed="true">
+				Autosave: On
+			</button>
+		</div>
 	</div>
 
 	<!-- Hidden by default (the "hidden" attribute below). Clicking

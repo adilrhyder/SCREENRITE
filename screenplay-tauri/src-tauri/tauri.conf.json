@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Screenplay",
+  "productName": "ScreenRite",
   "version": "0.1.0",
   "identifier": "com.example.screenplay",
   "build": {
@@ -10,7 +10,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Screenplay",
+        "title": "ScreenRite",
         "width": 900,
         "height": 700,
         "minWidth": 480,

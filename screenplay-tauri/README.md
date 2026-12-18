@@ -1,13 +1,13 @@
-# Screenplay — desktop shell (Windows)
+# ScreenRite — desktop shell (Windows)
 
 This wraps your `screenplay.html` in a native Windows window using
 Tauri, instead of a browser tab. The editor is unchanged; Fountain
 export uses a native Save dialog in the desktop app and falls back to
 browser downloads when opened in a regular browser. When autosave is
 enabled, drafts are kept in local storage; after choosing a Fountain
-file, desktop autosave also writes edits to that file. The status
-under the author field shows save progress, with an underlined toggle
-to turn autosave on or off.
+file, desktop autosave also writes edits to that file. Save progress
+appears under the Import/Export actions, with an underlined toggle
+below it to turn autosave on or off.
 
 What Tauri adds is the shell around it: a plain window with no address
 bar, tabs, or bookmarks — and, because it's built on Rust and your
@@ -45,18 +45,17 @@ HTML/CSS/JS with nothing to compile.
 
 An icon is required before `cargo tauri build` can produce a real
 installer (it's optional for `cargo tauri dev`, which just runs the
-app in place). A simple placeholder image is included at
-`src-tauri/icons/app-icon-source.png` — from the project's root
-folder, run:
+app in place). The project-root `Logo.png` is used for both the app
+icon and the centered header logo. From the `screenplay-tauri` folder,
+run:
 
 ```
-cargo tauri icon src-tauri/icons/app-icon-source.png
+cargo tauri icon dist/Logo.png
 ```
 
 This generates the full `icons/` folder, including `icon.ico`, which
-`tauri.conf.json` already points to. Swap in your own square image
-(ideally 1024×1024) later and re-run the same command whenever you
-want a different icon.
+`tauri.conf.json` already points to. Re-run the command whenever you
+replace `Logo.png`.
 
 ## 4. Run it
 
@@ -68,7 +67,7 @@ cargo tauri dev
 
 The first run will take a few minutes — it downloads and compiles the
 Rust dependencies. After that, starting it again is fast. This opens
-your screenplay app in its own window.
+ScreenRite in its own window.
 
 ## 5. Build a real, shareable installer
 
@@ -76,7 +75,7 @@ your screenplay app in its own window.
 cargo tauri build
 ```
 
-This produces `Screenplay.exe` and an NSIS installer under
+This produces `ScreenRite.exe` and an NSIS installer under
 `src-tauri/target/release/bundle/nsis/`. That installer is what you'd
 actually send to someone else to install the app on their own PC.
 

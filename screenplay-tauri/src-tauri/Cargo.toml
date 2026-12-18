@@ -1,5 +1,5 @@
 [package]
-name = "screenplay"
+name = "screenrite"
 version = "0.1.0"
 description = "A minimal, distraction-free screenwriting app"
 edition = "2021"
