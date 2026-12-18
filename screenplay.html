@@ -1,22 +1,61 @@
 <!doctype html>
+<!--
+  SCREENPLAY — a tiny, dependency-free screenwriting app.
+
+  This is a single HTML file. That means the page's structure (HTML),
+  its appearance (CSS, inside the <style> tag), and its behavior
+  (JavaScript, inside the <script> tag) all live in one place, with no
+  separate files and nothing to install. Opening this file in any web
+  browser is enough to run the whole app.
+
+  If you're new to HTML: a browser reads this file from top to bottom.
+  Tags like <div>, <input>, and <button> describe pieces of the page.
+  Most tags come in an opening/closing pair, like <div>...</div>, and
+  anything between them is "inside" that tag. The <style> section does
+  not describe content — it describes how content should look. The
+  <script> section does not describe content either — it describes
+  what should happen when you type, click, or load the page.
+-->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Screenplay</title>
 <style>
+	/* ============================================================
+     BASIC PAGE SETUP
+     ============================================================ */
+
+	/* The whole page: no default margin, white background, black text.
+     This is the "black text on white background" look the app is
+     built around. */
 	html,
-	p {
-		white-space: pre;
-	}
 	body {
 		margin: 0;
 		background: #fff;
 		color: #000;
 	}
+
+	/* When text is selected (highlighted) with the mouse or keyboard,
+     browsers normally show it in blue, or on some systems orange.
+     This overrides that so selected text always shows as white text
+     on a black background, matching the app's black-and-white look.
+     ::selection targets the highlight in most browsers;
+     ::-moz-selection is the same thing for older Firefox versions. */
 	::selection,
 	::-moz-selection {
 		background: #000;
 		color: #fff;
 	}
+
+	/* ============================================================
+     TITLE PAGE WIDGET (top-left corner: Title / "by" / Author)
+     ============================================================ */
+
+	/* #titlepage is the small box in the top-left corner holding the
+     Title and Author fields. "position: fixed" keeps it glued to
+     that spot on screen even if the document below is scrolled.
+     "pointer-events: none" makes clicks pass straight through this
+     box by default, so it doesn't block anything underneath — the
+     next rule turns clicking back on just for the fields inside it. */
 	#titlepage {
 		position: fixed;
 		top: 2vh;
@@ -32,30 +71,60 @@
 			Courier,
 			monospace;
 	}
+
+	/* The actual <input> text boxes (Title, Author). "pointer-events:
+     auto" re-enables clicking/typing just for these, undoing the
+     "none" set on the parent above. The rest strips away the
+     browser's normal gray input box: no border, see-through
+     background, and font/color inherited from the page instead of
+     the browser's own defaults. */
 	#titlepage input {
 		pointer-events: auto;
 		background: transparent;
 		border: 0;
-		outline-offset: 0.15em;
-		color: inherit;
+		outline: none;
+		/* outline-offset: 0.15em; */
+		/* color: inherit; */
 		font: inherit;
 		text-align: left;
 		width: 22ch;
 	}
+
+	/* The faint placeholder text ("Enter title here...") shown while a
+     field is empty. ::placeholder styles just that hint text.
+     opacity: .35 makes it noticeably fainter than real typed text. */
 	#titlepage input::placeholder {
 		color: inherit;
 		opacity: 0.35;
 	}
+
 	#title {
 		font-weight: bold;
-	}
+	} /* the Title field is shown in bold */
+
+	/* #byline is the "by [author]" line under the title. opacity: .8
+     makes it a touch fainter than the title, as is conventional on a
+     real screenplay title page. */
 	#byline {
 		opacity: 0.8;
 		padding-left: 0.05in;
 	}
 	#byline input {
 		width: 19ch;
-	}
+		outline: none;
+	} /* just enough room to type a name */
+
+	/* ============================================================
+     THE SCREENPLAY TEXT ITSELF
+     ============================================================ */
+
+	/* #ed is the big area where the actual screenplay is written. It
+     is not a plain <textarea> — it is a styled, directly-editable
+     <div> (see the HTML below, and the JavaScript's explanation of
+     why). A fixed max width plus "margin: 0 auto" keeps lines from
+     stretching edge-to-edge across the window, which is easier to
+     read. The top padding leaves room so the fixed bar described
+     further down doesn't cover the first line of text. */
 	#ed {
 		box-sizing: border-box;
 		max-width: 62ch;
@@ -68,6 +137,11 @@
 			Courier,
 			monospace;
 	}
+
+	/* Every line of the screenplay is its own <div> inside #ed (again,
+     explained in the JavaScript). This gives each one some space
+     above it and preserves whatever spacing/line breaks were
+     actually typed (white-space: pre-wrap). */
 	#ed div {
 		min-height: 1.3em;
 		margin-top: 1.3em;
@@ -75,7 +149,20 @@
 	}
 	#ed div:first-child {
 		margin-top: 0;
-	}
+	} /* no extra gap above the very first line */
+
+	/* Each line is tagged with a "type" (scene heading, action,
+     character name, dialogue, or transition) via a CSS class. These
+     rules give each type its traditional screenplay look:
+       - scene headings, character names, and transitions are shown
+         in capitals even if typed in lowercase;
+       - scene headings are also bold, to stand out;
+       - character names are indented, roughly centered above dialogue;
+       - dialogue is indented and narrower than the full page width;
+       - a parenthetical, like "(whispering)", sits further in and is
+         narrower again;
+       - transitions, like "CUT TO:", are pushed to the right edge,
+         the traditional way they're set in a screenplay. */
 	#ed .scene,
 	#ed .character,
 	#ed .transition {
@@ -98,10 +185,28 @@
 	#ed .transition {
 		text-align: right;
 	}
+
+	/* Every line normally gets a gap above it (see "#ed div" above),
+     but a dialogue line right after a character name, or right after
+     another dialogue line, should sit snugly without that extra gap
+     — this rule removes it just for those cases. */
 	#ed .character + .dialogue,
 	#ed .dialogue + .dialogue {
 		margin-top: 0;
 	}
+
+	/* ============================================================
+     THE BAR AT THE TOP OF THE SCREEN
+     (element-type legend, Tab hint, Import/Export buttons)
+     ============================================================ */
+
+	/* #bar is a strip fixed to the very top of the browser window (the
+     same "position: fixed" trick as the title page widget above). It
+     ignores clicks by default (pointer-events: none), since it's
+     mostly informational text, except where specific buttons inside
+     it turn clicking back on. "user-select: none" stops this
+     instructional text from being accidentally highlighted as if it
+     were part of the screenplay. */
 	#bar {
 		position: fixed;
 		top: 0;
@@ -121,6 +226,11 @@
 			Courier,
 			monospace;
 	}
+
+	/* #bar-row is the row of five words: Scene, Action, Character,
+     Dialogue, Transition — a legend showing which type the current
+     line is, and a reminder of the Alt+1 through Alt+5 shortcuts that
+     jump straight to each one. */
 	#bar-row {
 		display: flex;
 		gap: 4ch;
@@ -128,21 +238,26 @@
 	#bar-row div {
 		text-align: center;
 		opacity: 0.4;
-	}
+	} /* dim by default... */
 	#bar-row div.active {
 		opacity: 1;
 		font-weight: bold;
-	}
+	} /* ...except the current type, shown bold and solid */
 	#bar-row .key {
 		display: block;
 		font-size: 8pt;
 		margin-top: 0.2em;
-	}
+	} /* the small "Alt+1" label under each word */
+
+	/* The small reminder below the row: "TAB — CYCLE TYPE". */
 	#edge {
 		font-size: 8pt;
 		letter-spacing: 0.1em;
 		opacity: 0.3;
 	}
+
+	/* #fileActions holds the Import and Export buttons, pinned to the
+     top-right corner. */
 	#fileActions {
 		position: absolute;
 		top: 2vh;
@@ -150,6 +265,12 @@
 		display: flex;
 		gap: 1.5ch;
 	}
+
+	/* .fileBtn is a shared style for both the Import and Export
+     buttons: no default button border or background, just plain text
+     that brightens on hover so it reads as clickable. "pointer-
+     events: auto" re-enables clicking for just these buttons, since
+     the #bar they sit inside otherwise ignores clicks (see above). */
 	.fileBtn {
 		pointer-events: auto;
 		background: none;
@@ -166,6 +287,11 @@
 	.fileBtn:hover {
 		opacity: 1;
 	}
+
+	/* #exportMenu is the small "PDF / Fountain" menu that appears under
+     the Export button once clicked. It starts hidden (see the HTML's
+     "hidden" attribute and the [hidden] rule just below) and is
+     shown/hidden by JavaScript whenever Export is clicked. */
 	#exportMenu {
 		position: absolute;
 		top: calc(2vh + 1.6em);
@@ -178,7 +304,7 @@
 	}
 	#exportMenu[hidden] {
 		display: none;
-	}
+	} /* the HTML "hidden" attribute hides it completely */
 	#exportMenu button {
 		background: none;
 		border: 0;
@@ -194,11 +320,31 @@
 	#exportMenu button:hover {
 		opacity: 1;
 	}
+
+	/* ============================================================
+     PRINTING / "EXPORT AS PDF"
+     ============================================================
+     This app has no PDF-writing code of its own — exporting to PDF
+     just opens the browser's own Print dialog, where "Save as PDF"
+     is one of the normal destinations. The rules below only take
+     effect while printing (or previewing that dialog) and are
+     invisible the rest of the time; they rearrange the title page
+     and hide the on-screen controls so the printed result looks like
+     a proper screenplay rather than a copy of the editing screen. */
 	@media print {
+		/* The top bar and the export menu are only useful on screen —
+       hide them completely in the printed/PDF version. */
 		#bar,
 		#exportMenu {
 			display: none !important;
 		}
+
+		/* On screen, the title page is a small fixed box in the corner.
+       When printing, turn it back into an ordinary, centered block
+       at the top of the page — like a real title page. The
+       "break-after"/"page-break-after" pair (two ways of writing the
+       same instruction, for older and newer browsers) forces
+       whatever comes after the title page to start on a new page. */
 		#titlepage {
 			position: static;
 			display: block;
@@ -220,42 +366,101 @@
 		#byline {
 			margin-top: 0.8em;
 		}
+
+		/* On screen, "by" and the author's name sit on the same line.
+       When printing, the author field becomes a block-level element
+       so it drops to its own line below "by" instead — the one
+       deliberate difference between the screen and PDF layouts. */
 		#byline input {
+			display: block;
 			width: 60%;
+			margin: 0.3em auto 0;
 		}
+
+		/* Placeholder hint text ("Enter title here...") is useful on
+       screen but should never show up in a printed/exported PDF, so
+       it's made fully invisible here. */
 		#titlepage input::placeholder {
 			opacity: 0;
 		}
+
+		/* The screenplay body no longer needs to stay narrow and
+       centered for print — it can use the full printable page width
+       (the @page rule below supplies the margins instead). */
 		#ed {
 			max-width: none;
 			padding: 0 0.5in 1in;
 		}
 	}
+
+	/* The printed page's margins: a plain 1 inch on every side. */
 	@page {
 		margin: 1in;
 	}
 </style>
+
+<!-- ================================================================
+     THE PAGE'S VISIBLE CONTENT
+     ================================================================ -->
+
+<!-- Title page widget: a Title field, a "by" label, and an Author
+     field. These are ordinary HTML <input> text boxes; the CSS above
+     (see #titlepage) is what makes them look borderless and minimal
+     instead of like typical gray browser input boxes. "placeholder"
+     is the faint hint text shown while a field is empty.
+     "autocomplete=off" tells the browser not to suggest previously
+     typed values from its own memory. -->
 <div id="titlepage">
-	<input id="title" placeholder="Enter title here..." autocomplete="off" />
+	<input
+		id="title"
+		placeholder="Title here..."
+		autocomplete="off"
+	/>
 	<div id="byline">
 		by
-		<input
-			id="author"
-			placeholder="Enter author here..."
-			autocomplete="off"
-		/>
+		<input id="author" placeholder="your name here..." autocomplete="off" />
 	</div>
 </div>
+
+<!-- The screenplay editor itself. This <div> starts out empty here
+     in the HTML — JavaScript fills it with content when the page
+     loads (see the "start" section near the bottom of the <script>).
+     It isn't a plain <textarea> because each line of the screenplay
+     needs its own formatting (bold scene headings, indented
+     dialogue, and so on), which a plain textarea can't do; instead,
+     the JavaScript below builds one small <div> per line inside this
+     container. "spellcheck=false" turns off the browser's red
+     squiggly-underline spellchecker, since screenplays are full of
+     invented names and places that would otherwise be flagged
+     constantly. -->
 <div id="ed" spellcheck="false"></div>
+
+<!-- The bar fixed to the top of the screen: Import/Export buttons,
+     the (initially hidden) PDF/Fountain export menu, the row showing
+     the five line types with their Alt+1…Alt+5 shortcuts, and the
+     small Tab reminder underneath. -->
 <div id="bar">
 	<div id="fileActions">
 		<button id="importBtn" class="fileBtn">Import</button>
 		<button id="exportBtn" class="fileBtn">Export</button>
 	</div>
+
+	<!-- Hidden by default (the "hidden" attribute below). Clicking
+       Export, in the JavaScript, toggles this attribute on and off
+       to show or hide the menu. Each button carries a data-fmt
+       attribute ("pdf" or "fountain") that the JavaScript reads to
+       know which export format was picked. -->
 	<div id="exportMenu" hidden>
 		<button data-fmt="pdf">PDF</button>
 		<button data-fmt="fountain">Fountain</button>
 	</div>
+
+	<!-- The five element types. Each carries a data-t attribute (short
+       for "data-type") naming that type; the JavaScript uses this to
+       know which word to bold when it's the current line's type, and
+       which type an Alt+N shortcut should switch to. The small
+       <span class="key"> inside each one is just the "Alt+N" label
+       shown underneath its name. -->
 	<div id="bar-row">
 		<div data-t="scene">Scene<span class="key">Alt+1</span></div>
 		<div data-t="action">Action<span class="key">Alt+2</span></div>
@@ -263,12 +468,44 @@
 		<div data-t="dialogue">Dialogue<span class="key">Alt+4</span></div>
 		<div data-t="transition">Transition<span class="key">Alt+5</span></div>
 	</div>
+
+	<!-- The small reminder that Tab cycles through the five types above. -->
 	<div id="edge">TAB — CYCLE TYPE</div>
 </div>
+
 <script>
+	/* ================================================================
+   SCREENPLAY EDITOR — JAVASCRIPT
+   ================================================================
+   This is the part of the file that makes the page interactive. If
+   you're new to JavaScript: it runs top-to-bottom once, when the
+   page loads, mostly just defining small reusable pieces (constants
+   and functions) along the way. Very little actually happens until
+   the "start" section at the very bottom, which uses those pieces to
+   get the editor up and running. From then on, almost everything
+   else happens in response to events — typing, pressing a key,
+   clicking a button — each one "listened for" with
+   addEventListener(), explained as we reach it below. */
+
+	/* ---------- Basic setup and shared constants ---------- */
+
+	// A reference to the #ed element from the HTML above (the editor),
+	// and a name used as the "key" under which the screenplay's text is
+	// saved to and loaded from local storage (a small amount of storage
+	// every browser gives each website, which survives even after the
+	// page or the browser itself is closed).
 	const ed = document.getElementById("ed"),
 		KEY = "screenplay";
+
+	// The five kinds of screenplay line, in the order Tab cycles through
+	// them.
 	const TYPES = ["scene", "action", "character", "dialogue", "transition"]; // Tab cycle
+
+	// When Enter is pressed at the end of a line, this table says what
+	// type the new, empty line below it should start as. For example,
+	// after a "character" line (a name like JOHN), Enter starts a
+	// "dialogue" line, because dialogue is what normally follows a
+	// character's name in a screenplay.
 	const NEXT = {
 		scene: "action",
 		action: "action",
@@ -276,13 +513,44 @@
 		dialogue: "character",
 		transition: "scene",
 	};
+
+	// A pattern (a "regular expression" — a compact way of describing
+	// "text that looks like this") that recognizes a scene heading, such
+	// as "INT. KITCHEN - DAY" or "EXT./INT. CAR - NIGHT": text starting
+	// with INT, EXT, EST, INT/EXT, or I/E, followed by a period or space.
 	const SCENE = /^(INT|EXT|EST|INT\.?\/EXT|I\/E)[. ]/i;
+
+	// A small helper: true if a line of text is entirely capital letters
+	// (and contains at least one letter). Used to spot character names
+	// and transitions like "CUT TO:" when reading in a plain-text
+	// Fountain file.
 	const CAPS = (s) => /[A-Z]/.test(s) && s === s.toUpperCase();
+
+	// Turn the #ed <div> into something that can be typed into directly,
+	// like a text box — that's what "contentEditable" does. Setting it
+	// to "plaintext-only" means pasted content can never sneak in bold
+	// text, links, images, and so on; only plain text is ever allowed
+	// inside. Not every browser understands this newer, safer mode, so
+	// if setting it didn't actually take effect, fall back to the older,
+	// more permissive "true" mode instead.
 	ed.contentEditable = "plaintext-only";
 	if (ed.contentEditable !== "plaintext-only") ed.contentEditable = "true";
 
-	/* ---------- Fountain -> elements ---------- */
+	/* ---------- Fountain -> elements ----------
+   "Fountain" is a simple plain-text format for writing screenplays
+   (see fountain.io): it's just a .txt file where scene headings,
+   character names, and so on are recognized by simple patterns, such
+   as "a paragraph in all capitals, with more text under it, is a
+   character's name followed by their dialogue". This function reads
+   a chunk of Fountain-formatted plain text and turns it into a list
+   of {type, text} pairs — one entry per line of the screenplay —
+   which the rest of the app turns into properly formatted, on-screen
+   elements. It's used whenever text is loaded in: when the app first
+   starts, when a file is opened, and when text is pasted in. */
 	function parse(src) {
+		// Split the text into paragraphs: runs of lines with no blank line
+		// between them. In Fountain, a blank line is what separates one
+		// screenplay element from the next.
 		const paras = [],
 			out = [];
 		let p = [],
@@ -294,14 +562,28 @@
 			} else p.push(l);
 		}
 		if (p.length) paras.push(p);
+
+		// Look at each paragraph in turn and decide what kind of
+		// screenplay element it represents, following Fountain's rules.
 		paras.forEach((p, i) => {
 			const s = p.join("\n"),
 				f = p[0],
 				add = (t, x) => out.push({ t, s: x });
+
+			// "/* ... */" marks a stretch of text Fountain treats as a note
+			// to ignore entirely (the "boneyard"). Once the opening "/*" is
+			// seen, every paragraph is kept as untouched raw text until the
+			// matching "*/" turns up.
 			if (bone || f.startsWith("/*")) {
 				bone = !s.includes("*/");
 				return add("raw", s);
 			}
+
+			// The very first paragraph of a file may be a "title page" with
+			// lines like "Title: ..." or "Author: ...". Those aren't
+			// reformatted as scenes/action/etc. here — they're handled
+			// separately by splitTitlePage(), below — so if one slips
+			// through to here, it's just kept as plain, unformatted text.
 			if (
 				i === 0 &&
 				/^(title|credit|authors?|source|draft date|date|contact|copyright|notes?|revision)\s*:/i.test(
@@ -309,13 +591,41 @@
 				)
 			)
 				return add("raw", s);
+
+			// Lines starting with #, =, [[, ~, or ending in something like
+			// "...<" are other Fountain extras (outline headings, synopses,
+			// notes, centered text) this simple editor has no dedicated
+			// formatting for, so they're also kept as plain raw text.
 			if (/^(#|=|\[\[|~|>.*<$)/.test(f)) return add("raw", s);
+
+			// A "!" at the start forces a line to be treated as plain action
+			// text, even if it would otherwise look like something else
+			// (handy for action lines that happen to be written in capitals).
 			if (f[0] === "!") return add("action", s.slice(1));
+
+			// A "." at the start forces a scene heading, for headings that
+			// don't start with INT/EXT (the second check just avoids
+			// confusing this with an ellipsis "...").
 			if (f[0] === "." && f[1] !== ".") return add("scene", s.slice(1));
+
+			// An ordinary scene heading, recognized by the SCENE pattern
+			// defined above.
 			if (SCENE.test(f)) return add("scene", s);
+
+			// A ">" at the start forces a transition (such as "CUT TO:").
 			if (f[0] === ">") return add("transition", s.slice(1).trim());
+
+			// A one-line, all-capitals paragraph ending in "TO:" (for
+			// example "CUT TO:") is recognized as a transition automatically,
+			// with no ">" needed.
 			if (p.length === 1 && /TO:$/.test(f) && CAPS(f))
 				return add("transition", s);
+
+			// A paragraph of more than one line, whose first line is in all
+			// capitals (or starts with "@", which forces this rule even for
+			// a name containing lowercase letters), is read as a character
+			// cue: the first line is the character's name, and every line
+			// after it is their dialogue.
 			if (
 				p.length > 1 &&
 				(f[0] === "@" || CAPS(f.replace(/\(.*$/, "").trim()))
@@ -323,20 +633,37 @@
 				add("character", f.replace(/^@/, ""));
 				return p.slice(1).forEach((l) => add("dialogue", l));
 			}
+
+			// Anything that matched none of the patterns above is just
+			// ordinary action/description text.
 			add("action", s);
 		});
 		return out;
 	}
 
-	/* ---------- pull Title:/Author: out of a loaded file's title page ---------- */
+	/* ---------- pull Title:/Author: out of a loaded file's title page ----------
+   Separate from the general parse() above: this looks specifically
+   for "Title: ..." and "Author: ..." lines at the very start of a
+   file, pulls their values out so they can be shown in the Title and
+   Author fields in the top-left corner, and returns whatever text is
+   left over (the actual screenplay) to be parsed normally. */
 	function splitTitlePage(text) {
+		// Split the text into paragraphs the same way parse() does.
 		const parts = text.replace(/\r\n?/g, "\n").split("\n\n");
+
+		// If the very first paragraph doesn't look like a title page at
+		// all, there's nothing to pull out — hand the text back unchanged.
 		if (
 			!/^(title|credit|authors?|source|draft date|date|contact|copyright|notes?|revision)\s*:/i.test(
 				parts[0] || "",
 			)
 		)
 			return { title: "", author: "", body: text };
+
+		// Walk through each line of that first paragraph. A line matching
+		// "Title: ..." or "Author: ..." (also accepting "Authors:") has its
+		// value captured; every other line (e.g. "Draft date: ...") is kept
+		// as-is, so nothing else on the title page is lost.
 		let title = "",
 			author = "",
 			kept = [];
@@ -347,19 +674,37 @@
 			else if (am) author = am[1].trim();
 			else kept.push(l);
 		}
+
+		// Put back whatever lines weren't Title:/Author: (if any); if none
+		// were left, drop that now-empty first paragraph entirely.
 		if (kept.length) parts[0] = kept.join("\n");
 		else parts.shift();
 		return { title, author, body: parts.join("\n\n") };
 	}
 
-	/* ---------- elements (the DOM) -> Fountain ---------- */
+	/* ---------- elements (the DOM) -> Fountain ----------
+   The reverse of parse(): looks at the actual on-screen elements
+   (the small <div>s inside #ed, each one tagged with a type) and
+   turns them back into plain Fountain text, for saving, exporting,
+   or just quietly backing up to local storage every so often. ("The
+   DOM" — Document Object Model — is the technical name for the live
+   structure of elements a browser builds from HTML; "ed.children"
+   below just means "every direct child element of the #ed div".) */
 	function ser() {
 		let out = "",
 			prev = "";
 		for (const b of ed.children) {
 			const t = b.dataset.t;
 			let s = b.textContent;
-			if (!s.trim()) continue;
+			if (!s.trim()) continue; // skip completely empty lines
+
+			// Re-apply Fountain's own formatting rules on the way out: scene
+			// headings and character names in capitals (adding a leading "."
+			// if a scene heading would otherwise not be recognized as one),
+			// transitions in capitals (adding a leading ">" if they don't
+			// already end in "TO:"), and action lines that would otherwise be
+			// misread as something else get a leading "!" to force them to
+			// stay plain action text.
 			if (t === "scene") {
 				s = s.toUpperCase();
 				if (!SCENE.test(s)) s = "." + s;
@@ -375,6 +720,11 @@
 					(/TO:$/.test(s) && CAPS(s)))
 			)
 				s = "!" + s;
+
+			// Elements are normally separated by a blank line, but a dialogue
+			// line right after a character name, or right after another
+			// dialogue line, should stay directly underneath it with no
+			// blank line in between — that's what "glue" controls.
 			const glue =
 				t === "dialogue" &&
 				(prev === "character" || prev === "dialogue")
@@ -386,11 +736,23 @@
 		return out;
 	}
 
-	/* ---------- DOM helpers ---------- */
+	/* ---------- DOM helpers ----------
+   Small, reusable building blocks used throughout the editing code
+   below. Each one does one simple job. */
+
+	// Set an element's text. If the text would be empty, an invisible
+	// line-break element is added instead — without this, an empty
+	// line's <div> would collapse to zero height, making it impossible
+	// to click into or see the cursor on that line.
 	const setText = (b, s) => {
 		b.textContent = s;
 		if (!s) b.appendChild(document.createElement("br"));
 	};
+
+	// Set an element's CSS class to match its type, so the styling rules
+	// in the <style> section apply. A dialogue line starting with "("
+	// gets an extra "paren" class, so it's styled as a parenthetical
+	// (like "(whispering)") rather than ordinary dialogue.
 	const sty = (b) => {
 		const t = b.dataset.t;
 		b.className =
@@ -398,6 +760,9 @@
 				? "dialogue paren"
 				: t;
 	};
+
+	// Create one new line element of a given type, optionally with some
+	// starting text already inside it.
 	const mk = (t, s = "") => {
 		const d = document.createElement("div");
 		d.dataset.t = t;
@@ -405,12 +770,22 @@
 		sty(d);
 		return d;
 	};
+
+	// Replace everything inside #ed with a fresh set of line elements,
+	// built from a list of {t, s} (type, text) pairs. If that list is
+	// empty, start with one blank "scene" line rather than a completely
+	// empty editor.
 	const render = (els) =>
 		ed.replaceChildren(
 			...(els.length ? els : [{ t: "scene", s: "" }]).map((x) =>
 				mk(x.t, x.s),
 			),
 		);
+
+	// Move the text cursor ("caret") to a specific character position
+	// inside a given line element. This uses the browser's built-in
+	// Selection/Range tools, the standard (if slightly fiddly) way to
+	// control exactly where the cursor sits inside editable content.
 	const caret = (b, o) => {
 		const r = document.createRange(),
 			n = b.firstChild;
@@ -421,6 +796,10 @@
 		s.addRange(r);
 		b.scrollIntoView({ block: "nearest" });
 	};
+
+	// Figure out which line element (which direct child of #ed) the
+	// cursor is currently inside, no matter how deep within that line's
+	// content the cursor actually sits.
 	const cur = () => {
 		const s = getSelection();
 		let n = s.anchorNode;
@@ -430,6 +809,10 @@
 		while (n && n.parentNode !== ed) n = n.parentNode;
 		return n;
 	};
+
+	// Figure out how many characters into a line element the cursor
+	// currently is (its "offset"), by measuring the text from the start
+	// of that line up to the cursor's position.
 	const off = (b) => {
 		const r = getSelection().getRangeAt(0),
 			p = document.createRange();
@@ -438,7 +821,10 @@
 		return p.toString().length;
 	};
 
-	/* ---------- element-type bar ---------- */
+	/* ---------- element-type bar ----------
+   Keeps the row of words at the top of the screen (Scene / Action /
+   Character / Dialogue / Transition) in sync with whatever line type
+   the cursor is currently sitting in, bolding the current one. */
 	const bar = document.getElementById("bar-row");
 	const updateBar = () => {
 		const b = cur();
@@ -447,37 +833,60 @@
 		for (const item of bar.children)
 			item.classList.toggle("active", item.dataset.t === t);
 	};
+	// Run updateBar() automatically every time the browser's text
+	// selection changes anywhere on the page — for example, whenever the
+	// cursor is clicked or arrowed into a different line.
 	document.addEventListener("selectionchange", updateBar);
 
 	/* ---------- title page fields ---------- */
+	// References to the Title and Author <input> boxes, grabbed once, so
+	// the rest of the code can refer to them by name instead of looking
+	// them up again and again.
 	const titleEl = document.getElementById("title"),
 		authorEl = document.getElementById("author");
 
-	/* ---------- autosave ---------- */
+	/* ---------- autosave ----------
+   Automatically saves the current work to the browser's local
+   storage (so it's still there after closing the tab and coming back
+   later), without saving on every single keystroke, which would be
+   wasteful. Instead, every edit resets a short (400 millisecond)
+   timer, and the actual save only happens once typing has paused for
+   that long. */
 	let timer;
 	const flush = () => {
 		try {
 			localStorage.setItem(KEY, ser());
 			localStorage.setItem(KEY + ":title", titleEl.value);
 			localStorage.setItem(KEY + ":author", authorEl.value);
-		} catch (e) {}
+		} catch (e) {} // local storage can fail (e.g. in private browsing) — fail silently
 	};
 	const save = () => {
 		clearTimeout(timer);
 		timer = setTimeout(flush, 400);
 	};
+	// Also save right away if the page is about to be closed or
+	// navigated away from, so nothing typed in the last 400ms is lost.
 	addEventListener("pagehide", flush);
 	titleEl.addEventListener("input", save);
 	authorEl.addEventListener("input", save);
 
-	/* ---------- editing ---------- */
+	/* ---------- editing ----------
+   Listens for keystrokes and typing inside the screenplay editor
+   (#ed) and decides what should happen for each one. Ordinary
+   typing is left to the browser to handle normally; only certain
+   special keys (Tab, Alt+1..5, Enter, Backspace, Delete) are
+   intercepted here, to give them screenplay-specific behavior
+   instead of their usual plain-text behavior. */
 	ed.addEventListener("keydown", (e) => {
 		const b = cur();
-		if (!b) return;
+		if (!b) return; // which line is the cursor in?
 		const sel = getSelection();
+
 		if (e.key === "Tab") {
-			// cycle element type
-			e.preventDefault();
+			// Tab (or Shift+Tab) cycles the current line forward (or
+			// backward) through the five types: scene, action, character,
+			// dialogue, transition, and back to scene again.
+			e.preventDefault(); // stop the browser's normal Tab behavior (which would move focus elsewhere)
 			const i = TYPES.indexOf(b.dataset.t);
 			b.dataset.t =
 				TYPES[
@@ -490,16 +899,27 @@
 			updateBar();
 			save();
 		} else if (e.altKey && /^[1-5]$/.test(e.key)) {
-			// jump straight to a type
+			// Alt+1 through Alt+5 jump the current line straight to a
+			// specific type, instead of cycling through them one at a time.
 			e.preventDefault();
 			b.dataset.t = TYPES[+e.key - 1];
 			sty(b);
 			updateBar();
 			save();
 		} else if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-			// new element
+			// Enter starts a new line below the current one (Shift+Enter is
+			// left alone, so it still inserts an ordinary line break inside
+			// the same element instead). "isComposing" relates to East Asian
+			// and other input methods that use Enter to confirm a word while
+			// typing — Enter shouldn't be hijacked in the middle of that.
 			e.preventDefault();
-			sel.deleteFromDocument();
+			sel.deleteFromDocument(); // first, delete any currently-selected text
+
+			// Work out what's before and after the cursor on the current
+			// line: "head" is the text before the cursor, which stays on
+			// this line; "rest" is the text after the cursor, which moves
+			// down to the new line below — this is what lets Enter, pressed
+			// in the middle of a sentence, split it into two.
 			const c = cur() || b,
 				o = off(c),
 				t = c.textContent,
@@ -507,17 +927,58 @@
 				head = t.slice(0, o);
 			setText(c, head);
 			sty(c);
+
+			// Decide what the new line below should be. The one exception is
+			// a character line that's completely empty: Enter there converts
+			// the CURRENT line to action in place, instead of adding a new,
+			// empty line underneath it (see the "action_in_place" branch
+			// below). Because "rest" is checked first in this chain, that
+			// branch can only ever be reached once rest is already empty —
+			// so getting there means the WHOLE line (head and rest together)
+			// was blank, not just the part before the cursor.
 			const type = rest
 				? c.dataset.t
-				: c.classList.contains("paren")
+				: // - If a line is being split in the middle (there's leftover
+					//   "rest" text), the new line keeps the SAME type as the one
+					//   it was split from.
+					c.classList.contains("paren")
 					? "dialogue"
-					: c.dataset.t === "character" && !head.trim()
-						? "action"
-						: NEXT[c.dataset.t] || "action";
+					: // - Finishing a parenthetical and pressing Enter goes to an
+						//   ordinary dialogue line next.
+						c.dataset.t === "character" && !head.trim()
+						? "action_in_place"
+						: // - Pressing Enter on a character line that's still empty
+							//   (nothing was typed on it) backs out to an action line,
+							//   instead of waiting for dialogue — this is what makes
+							//   dialogue -> Enter -> (empty character line) -> Enter ->
+							//   action work as a quick way to end a dialogue exchange.
+							NEXT[c.dataset.t] || "action";
+			// - Otherwise, the NEXT table near the top of this file says
+			//   what normally follows the current type.
 
-			const n = mk(type, rest);
-			c.after(n);
-			caret(n, 0);
+			if (type === "action_in_place") {
+				// Convert the existing (empty) line to action, rather than
+				// leaving it sitting there blank and creating a second, new
+				// action line below it. Order matters here: c.dataset.t is set
+				// to "action" BEFORE sty(c) runs, because sty() always reads
+				// whatever c.dataset.t currently is to decide the CSS class —
+				// that's unrelated to the "type" decision just made above, it
+				// simply has to run after the tag itself changes. caret(c, 0)
+				// is still needed even though the cursor doesn't look like it
+				// moved: setText(c, head) above already replaced c's contents,
+				// which can leave the browser's real text cursor in an
+				// undefined spot, so it's placed explicitly back at the start
+				// of the line — the same thing the "else" branch below does
+				// for the line it creates.
+				c.dataset.t = "action";
+				sty(c);
+				caret(c, 0);
+				updateBar();
+			} else {
+				const n = mk(type, rest);
+				c.after(n);
+				caret(n, 0);
+			}
 			save();
 		} else if (
 			sel.isCollapsed &&
@@ -525,13 +986,18 @@
 			off(b) === 0 &&
 			b.previousElementSibling
 		) {
-			e.preventDefault(); // pull line up into previous element
+			// Backspace at the very start of a line, with nothing selected,
+			// merges this line into the end of the previous one, instead of
+			// the browser's usual behavior (which has no idea these are
+			// separate, specially-typed lines rather than one block of text).
+			e.preventDefault();
 			const p = b.previousElementSibling,
 				l = p.textContent.length;
 			if (!l) {
 				p.remove();
 				caret(b, 0);
-			} else {
+			} // the previous line was empty: just remove it
+			else {
 				setText(p, p.textContent + b.textContent);
 				b.remove();
 				sty(p);
@@ -544,6 +1010,9 @@
 			off(b) === b.textContent.length &&
 			b.nextElementSibling
 		) {
+			// Delete at the very end of a line pulls the next line's text up
+			// into this one — the mirror image of the Backspace behavior
+			// above.
 			e.preventDefault();
 			const n = b.nextElementSibling,
 				l = b.textContent.length;
@@ -554,6 +1023,13 @@
 			save();
 		}
 	});
+
+	// Runs after ANY ordinary typing (not just the special keys handled
+	// above), to keep everything in sync: make sure #ed is never left
+	// completely empty, make sure a brand-new line (one created by the
+	// browser itself, for example via autocorrect) has a type set on it,
+	// refresh its styling and the bar at the top, and schedule an
+	// autosave.
 	ed.addEventListener("input", () => {
 		if (!ed.firstElementChild) {
 			render([]);
@@ -567,31 +1043,46 @@
 		}
 		save();
 	});
+
+	// Handles pasting text into the editor.
 	ed.addEventListener("paste", (e) => {
-		e.preventDefault();
-		const x = e.clipboardData.getData("text/plain");
+		e.preventDefault(); // ignore the browser's normal (richly formatted) paste behavior
+		const x = e.clipboardData.getData("text/plain"); // just take the plain text that was copied
+
+		// A single-line paste (no line breaks) is simply inserted as
+		// ordinary text at the cursor, with no special treatment.
 		if (!x.includes("\n"))
 			return void document.execCommand("insertText", false, x);
+
+		// A multi-line paste is run through the Fountain parser — the same
+		// one used for loading files — so pasting in a chunk of Fountain
+		// text creates properly typed, formatted lines instead of one
+		// big blob of plain text.
 		const els = parse(x).map((o) => mk(o.t, o.s));
 		if (!els.length) return;
 		const b = cur();
 		if (!b) ed.append(...els);
-		else if (b.textContent.trim()) b.after(...els);
-		else b.replaceWith(...els);
+		else if (b.textContent.trim())
+			b.after(...els); // current line already has text: insert the paste after it
+		else b.replaceWith(...els); // current line is empty: replace it with the paste
 		const l = els[els.length - 1];
 		caret(l, l.textContent.length);
 		save();
 	});
 
-	/* ---------- files: Ctrl/Cmd+S saves .fountain, Ctrl/Cmd+O opens ---------- */
+	/* ---------- files: Ctrl/Cmd+S saves .fountain, Ctrl/Cmd+O opens ----------
+   Browsers won't let a web page silently read files off disk, so to
+   open a file the app creates its own invisible <input type="file">
+   element and "clicks" it with code, which pops up the normal
+   operating-system file picker as if a person had clicked it. */
 	const picker = Object.assign(document.createElement("input"), {
 		type: "file",
 		accept: ".fountain,.txt",
 	});
 	picker.onchange = async () => {
 		const f = picker.files[0];
-		if (!f) return;
-		const sp = splitTitlePage(await f.text());
+		if (!f) return; // the picker may have been cancelled
+		const sp = splitTitlePage(await f.text()); // read the file's text and pull out Title:/Author: if present
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
 		render(parse(sp.body));
@@ -599,7 +1090,14 @@
 		flush();
 	};
 
-	/* ---------- export ---------- */
+	/* ---------- export ----------
+   Turning the current screenplay into something that can leave the
+   app: either a downloadable .fountain text file, or a PDF (produced
+   via the browser's own Print dialog, rather than any PDF-writing
+   code here). */
+
+	// Build the full text to export: a "Title:"/"Author:" header (if
+	// either field has been filled in) followed by the screenplay body.
 	const composedText = () => {
 		const title = titleEl.value.trim(),
 			author = authorEl.value.trim();
@@ -608,11 +1106,23 @@
 		if (author) head += "Author: " + author + "\n";
 		return (head ? head + "\n" : "") + ser();
 	};
+
+	// Work out a sensible file name: the title field if one was given,
+	// otherwise the first line of the screenplay, with anything that
+	// isn't a letter, number, or space stripped out and the result
+	// trimmed to a reasonable length.
 	const filenameBase = () =>
 		(titleEl.value.trim() || ser().split("\n", 1)[0] || "")
 			.replace(/[^\w ]+/g, "")
 			.trim()
 			.slice(0, 40) || "screenplay";
+
+	// Trigger a download of the screenplay as a .fountain text file.
+	// Browsers have no direct "save this text as a file" function, so
+	// the standard trick is used here: wrap the text in a Blob (an
+	// in-memory, file-like object), create a temporary, invisible link
+	// (<a>) pointing at it with a "download" attribute, and click that
+	// link with code.
 	const downloadFountain = () => {
 		const a = Object.assign(document.createElement("a"), {
 			href: URL.createObjectURL(
@@ -621,13 +1131,22 @@
 			download: filenameBase() + ".fountain",
 		});
 		a.click();
-		URL.revokeObjectURL(a.href);
+		URL.revokeObjectURL(a.href); // clean up the temporary object URL afterwards
 	};
-	const exportPDF = () => print(); // print stylesheet formats the page; "Save as PDF" in the dialog
 
+	// "Exporting as PDF" is really just opening the browser's built-in
+	// print dialog; the @media print rules in the <style> section above
+	// are what make the printed/PDF result look like a proper title page
+	// and screenplay, instead of a copy of the on-screen editing view.
+	const exportPDF = () => print(); // the print stylesheet formats the page; "Save as PDF" happens in the dialog
+
+	// Wire the Import button up to open the file picker defined above.
 	const importBtn = document.getElementById("importBtn");
 	importBtn.addEventListener("click", () => picker.click());
 
+	// Wire the Export button up to show/hide its small PDF/Fountain menu,
+	// and wire that menu up so clicking either option exports in that
+	// format and then closes the menu again.
 	const exportBtn = document.getElementById("exportBtn"),
 		exportMenu = document.getElementById("exportMenu");
 	exportBtn.addEventListener(
@@ -636,11 +1155,13 @@
 	);
 	exportMenu.addEventListener("click", (e) => {
 		const fmt = e.target.dataset.fmt;
-		if (!fmt) return;
+		if (!fmt) return; // ignore clicks that aren't on one of the two buttons
 		exportMenu.hidden = true;
 		if (fmt === "fountain") downloadFountain();
 		else exportPDF();
 	});
+	// Close the export menu if the page is clicked anywhere else while
+	// it's open.
 	addEventListener("click", (e) => {
 		if (
 			!exportMenu.hidden &&
@@ -650,6 +1171,9 @@
 			exportMenu.hidden = true;
 	});
 
+	// Keyboard shortcuts: Ctrl+S (or Cmd+S on a Mac) downloads a .fountain
+	// file; Ctrl+O (or Cmd+O) opens the file picker. These work no matter
+	// where on the page the cursor currently is.
 	addEventListener("keydown", (e) => {
 		if (!(e.ctrlKey || e.metaKey)) return;
 		if (e.key === "s") {
@@ -661,7 +1185,11 @@
 		}
 	});
 
-	/* ---------- start ---------- */
+	/* ---------- start ----------
+   Everything above this point only defines functions and sets up
+   event listeners; nothing actually appears on screen until this
+   final section runs, which loads whatever was saved from last time
+   (if anything) and builds the initial screenplay from it. */
 	let saved = "",
 		savedTitle = "",
 		savedAuthor = "";
@@ -670,6 +1198,11 @@
 		savedTitle = localStorage.getItem(KEY + ":title") || "";
 		savedAuthor = localStorage.getItem(KEY + ":author") || "";
 	} catch (e) {}
+
+	// If there's no separately saved title/author — for example, the
+	// very first time this version of the app has run — check whether
+	// the saved screenplay text itself starts with an old-style embedded
+	// title page, and migrate it into the fields if so.
 	if (!savedTitle && !savedAuthor) {
 		const sp = splitTitlePage(saved);
 		if (sp.title || sp.author) {
@@ -678,6 +1211,7 @@
 			saved = sp.body;
 		}
 	}
+
 	titleEl.value = savedTitle;
 	authorEl.value = savedAuthor;
 	render(parse(saved));

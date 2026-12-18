@@ -1,0 +1,19 @@
+[package]
+name = "screenplay"
+version = "0.1.0"
+description = "A minimal, distraction-free screenwriting app"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+# These three settings trade a slower release build for a smaller,
+# slightly faster final binary. They only apply to `cargo tauri
+# build` (the real installer), not `cargo tauri dev`.
+[profile.release]
+lto = true           # let the compiler optimize across the whole program, not just file-by-file
+codegen-units = 1     # compile as a single unit, which enables more of the above optimization
+strip = true          # remove debug symbols from the finished binary
