@@ -79,16 +79,18 @@ This produces `ScreenRite.exe` and an NSIS installer under
 `src-tauri/target/release/bundle/nsis/`. That installer is what you'd
 actually send to someone else to install the app on their own PC.
 
-## What's deliberately not included yet
+## Current behavior and future work
 
-- **Native file handling.** Export > Fountain opens a native Save As
-  dialog; Import opens a native picker and makes the selected file the
-  active save target. Edits autosave to that file when enabled, and
-  Ctrl+S saves it immediately without a dialog. With no active file,
-  Ctrl+S saves the local draft; use Export to choose a file. The
-  autosave toggle controls both local draft and file autosaving, and
-  its setting is remembered between launches. Browser imports use the
-  browser picker and do not provide a disk path.
+- **Native file handling.** New opens a native Save As dialog and
+  creates an empty `.fountain` file; that file becomes the active save
+  target. Export > Fountain also opens a native Save As dialog, while
+  Import opens a native picker and makes the selected file active.
+  Edits autosave to the active file when enabled, and Ctrl+S saves it
+  immediately without a dialog. With no active file, Ctrl+S saves the
+  local draft; use New or Export to choose a file. The autosave toggle
+  controls both local draft and file autosaving, and its setting is
+  remembered between launches. Browser imports use the browser picker
+  and do not provide a disk path.
 - **A frameless window.** It currently keeps the plain Windows title
   bar (just the title, minimize/maximize/close — no menu, no toolbar).
   Removing that too, so the page's own black-on-white design goes all

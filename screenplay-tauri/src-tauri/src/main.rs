@@ -52,7 +52,7 @@ async fn save_fountain_file(
     let Some(file_path) = app
         .dialog()
         .file()
-        .set_title("Export Fountain screenplay")
+        .set_title("Save Fountain screenplay")
         .set_file_name(suggested_name)
         .add_filter("Fountain screenplay", &["fountain"])
         .blocking_save_file()
