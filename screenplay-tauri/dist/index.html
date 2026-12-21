@@ -34,6 +34,15 @@
 		color: #000;
 	}
 
+	html {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+
+	html::-webkit-scrollbar {
+		display: none;
+	}
+
 	/* When text is selected (highlighted) with the mouse or keyboard,
      browsers normally show it in blue, or on some systems orange.
      This overrides that so selected text always shows as white text
@@ -160,7 +169,7 @@
 		box-sizing: border-box;
 		max-width: 62ch;
 		margin: 0 auto;
-		padding: calc(4vh + 132px) 1ch 50vh;
+		padding: calc(4vh + 160px) 1ch 50vh;
 		outline: 0;
 		font:
 			12pt/1.3 "Courier Prime",
@@ -203,14 +212,14 @@
 		font-weight: bold;
 	}
 	#ed .character {
-		margin-left: 22ch;
+		margin-left: 27.5ch; /* was 22ch */
 	}
 	#ed .dialogue {
-		margin-left: 10ch;
+		margin-left: 12.5ch; /* was 10ch */
 		max-width: 35ch;
 	}
 	#ed .dialogue.paren {
-		margin-left: 16ch;
+		margin-left: 21.5ch; /*was 16ch*/
 		max-width: 20ch;
 	}
 	#ed .transition {
@@ -249,7 +258,7 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 0.6em;
-		padding: calc(2vh + 70px) 0 1.2vh;
+		padding: calc(2vh - 3px) 0 1.2vh;
 		pointer-events: none;
 		user-select: none;
 		font:
@@ -259,14 +268,21 @@
 			monospace;
 	}
 	#brandLogo {
-		position: absolute;
-		top: calc(2vh - 3px);
-		left: 50%;
-		transform: translateX(-50%);
 		display: block;
 		width: 44px;
 		height: 44px;
 		object-fit: contain;
+		margin-bottom: 1.1em;
+	}
+
+	/* #full-bar-row groups the logo, bar-row, and edge so they can be
+     positioned together. */
+	#full-bar-row {
+		/* padding-right: 3%; */
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1.1em;
 	}
 
 	/* #bar-row is the row of five words: Scene, Action, Character,
@@ -311,6 +327,7 @@
 		gap: 0.65em;
 	}
 	#fileButtons {
+		position: relative;
 		display: grid;
 		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
@@ -354,8 +371,10 @@
      shown/hidden by JavaScript whenever Export is clicked. */
 	#exportMenu {
 		position: absolute;
-		top: calc(2vh + 4em);
-		right: 2vw;
+		top: calc(100% + 0.3em);
+		right: 0;
+		z-index: 1;
+		background: #fff;
 		pointer-events: auto;
 		display: flex;
 		flex-direction: column;
@@ -462,6 +481,21 @@
 	/* The printed page's margins: a plain 1 inch on every side. */
 	@page {
 		margin: 1in;
+
+		@top-right {
+			content: counter(page) ".";
+			font: bold 10.5pt "Courier Prime", "Courier New", Courier, monospace;
+			text-align: right;
+		}
+	}
+
+	/* Offset the title sheet so the first screenplay page is numbered 1. */
+	@page :first {
+		counter-reset: page -1;
+
+		@top-right {
+			content: none;
+		}
 	}
 </style>
 
@@ -471,11 +505,7 @@
 
 <!-- Title page widget: Title and Author fields. -->
 <div id="titlepage">
-	<input
-		id="title"
-		placeholder="Title here..."
-		autocomplete="off"
-	/>
+	<input id="title" placeholder="Title here..." autocomplete="off" />
 	<div id="byline">
 		by
 		<input id="author" placeholder="your name here..." autocomplete="off" />
@@ -499,12 +529,16 @@
      save controls, the (initially hidden) export menu, the row showing
      the five line types with their shortcuts, and a Tab reminder. -->
 <div id="bar">
-	<img id="brandLogo" src="Logo.png" alt="ScreenRite" />
 	<div id="fileActions">
 		<div id="fileButtons">
 			<button id="importBtn" class="fileBtn">Import</button>
 			<span id="fileDivider" aria-hidden="true">|</span>
 			<button id="exportBtn" class="fileBtn">Export</button>
+			<!-- Hidden by default; clicking Export toggles this format menu. -->
+			<div id="exportMenu" hidden>
+				<button data-fmt="pdf">PDF</button>
+				<button data-fmt="fountain">Fountain</button>
+			</div>
 		</div>
 		<div id="saveControls">
 			<button id="autosaveToggle" type="button" aria-pressed="true">
@@ -514,32 +548,29 @@
 		</div>
 	</div>
 
-	<!-- Hidden by default (the "hidden" attribute below). Clicking
-       Export, in the JavaScript, toggles this attribute on and off
-       to show or hide the menu. Each button carries a data-fmt
-       attribute ("pdf" or "fountain") that the JavaScript reads to
-       know which export format was picked. -->
-	<div id="exportMenu" hidden>
-		<button data-fmt="pdf">PDF</button>
-		<button data-fmt="fountain">Fountain</button>
-	</div>
-
 	<!-- The five element types. Each carries a data-t attribute (short
        for "data-type") naming that type; the JavaScript uses this to
        know which word to bold when it's the current line's type, and
        which type an Alt+N shortcut should switch to. The small
        <span class="key"> inside each one is just the "Alt+N" label
        shown underneath its name. -->
-	<div id="bar-row">
-		<div data-t="scene">Scene<span class="key">Alt+1</span></div>
-		<div data-t="action">Action<span class="key">Alt+2</span></div>
-		<div data-t="character">Character<span class="key">Alt+3</span></div>
-		<div data-t="dialogue">Dialogue<span class="key">Alt+4</span></div>
-		<div data-t="transition">Transition<span class="key">Alt+5</span></div>
-	</div>
+	<div id="full-bar-row">
+		<img id="brandLogo" src="Logo.png" alt="ScreenRite" />
+		<div id="bar-row">
+			<div data-t="scene">Scene<span class="key">Alt+1</span></div>
+			<div data-t="action">Action<span class="key">Alt+2</span></div>
+			<div data-t="character">
+				Character<span class="key">Alt+3</span>
+			</div>
+			<div data-t="dialogue">Dialogue<span class="key">Alt+4</span></div>
+			<div data-t="transition">
+				Transition<span class="key">Alt+5</span>
+			</div>
+		</div>
 
-	<!-- The small reminder that Tab cycles through the five types above. -->
-	<div id="edge">TAB TO CYCLE TYPE</div>
+		<!-- The small reminder that Tab cycles through the five types above. -->
+		<div id="edge">TAB TO CYCLE TYPE</div>
+	</div>
 </div>
 
 <script>
@@ -936,7 +967,8 @@
 		saveStatus.title = error;
 	};
 	const updateAutosaveToggle = () => {
-		autosaveToggle.textContent = "Autosave: " + (autosaveEnabled ? "On" : "Off");
+		autosaveToggle.textContent =
+			"Autosave: " + (autosaveEnabled ? "On" : "Off");
 		autosaveToggle.setAttribute("aria-pressed", String(autosaveEnabled));
 	};
 	const reportFileSaveError = (error, revision = saveRevision) => {
@@ -952,8 +984,7 @@
 	};
 	const queueDiskSave = (contents, revision, manual = false) => {
 		const core = tauriCore();
-		if (!core)
-			return Promise.resolve({ saved: false, error: null });
+		if (!core) return Promise.resolve({ saved: false, error: null });
 		const operation = diskSaveQueue.then(() => {
 			if (!manual && !autosaveEnabled) return false;
 			return core.invoke("autosave_fountain_file", { contents });
@@ -1003,7 +1034,10 @@
 		const revision = ++saveRevision;
 		const draftSaved = saveLocalDraft();
 		if (tauriCore()) {
-			setSaveStatus(manual ? "Saving..." : "Autosaving...", localStorageSaveError);
+			setSaveStatus(
+				manual ? "Saving..." : "Autosaving...",
+				localStorageSaveError,
+			);
 			queueDiskSave(composedText(), revision, manual);
 		} else if (!draftSaved) {
 			setSaveStatus("Draft save failed", localStorageSaveError);
@@ -1027,7 +1061,10 @@
 		updateAutosaveToggle();
 		let preferenceError = "";
 		try {
-			localStorage.setItem(KEY + ":autosave", autosaveEnabled ? "on" : "off");
+			localStorage.setItem(
+				KEY + ":autosave",
+				autosaveEnabled ? "on" : "off",
+			);
 		} catch (error) {
 			preferenceError = String(error);
 			console.error("Could not save the autosave preference:", error);
@@ -1269,7 +1306,11 @@
 		if (!autosaveEnabled) {
 			setSaveStatus("Autosave off");
 		} else if (saveLocalDraft()) {
-			setSaveStatus(tauriCore() ? "File opened; autosave ready" : "Draft saved locally");
+			setSaveStatus(
+				tauriCore()
+					? "File opened; autosave ready"
+					: "Draft saved locally",
+			);
 		} else {
 			setSaveStatus("Draft save failed", localStorageSaveError);
 		}
@@ -1325,7 +1366,9 @@
 					const draftSaved = saveLocalDraft();
 					if (revision === saveRevision)
 						setSaveStatus(
-							draftSaved ? "Saved to file" : "File saved; draft failed",
+							draftSaved
+								? "Saved to file"
+								: "File saved; draft failed",
 							localStorageSaveError,
 						);
 				} else if (revision === saveRevision) {
@@ -1372,7 +1415,12 @@
 		const pendingTimer = timer !== undefined && timer !== null;
 		if (pendingTimer && autosaveEnabled) flush();
 		const previousSave = await diskSaveQueue;
-		if (pendingTimer && autosaveEnabled && previousSave && previousSave.error)
+		if (
+			pendingTimer &&
+			autosaveEnabled &&
+			previousSave &&
+			previousSave.error
+		)
 			return;
 
 		setSaveStatus("Choose file to open...");

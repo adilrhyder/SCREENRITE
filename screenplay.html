@@ -34,6 +34,15 @@
 		color: #000;
 	}
 
+	html {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+
+	html::-webkit-scrollbar {
+		display: none;
+	}
+
 	/* When text is selected (highlighted) with the mouse or keyboard,
      browsers normally show it in blue, or on some systems orange.
      This overrides that so selected text always shows as white text
@@ -462,6 +471,21 @@
 	/* The printed page's margins: a plain 1 inch on every side. */
 	@page {
 		margin: 1in;
+
+		@top-right {
+			content: counter(page);
+			font: 9pt "Courier Prime", "Courier New", Courier, monospace;
+			text-align: right;
+		}
+	}
+
+	/* Offset the title sheet so the first screenplay page is numbered 1. */
+	@page :first {
+		counter-reset: page -1;
+
+		@top-right {
+			content: none;
+		}
 	}
 </style>
 
