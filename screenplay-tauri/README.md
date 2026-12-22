@@ -98,3 +98,23 @@ actually send to someone else to install the app on their own PC.
   want it; it just requires a small drag-handle region added to the
   page, since removing the OS title bar also removes the OS's usual
   way of letting you move the window.
+
+## Publish the browser version with GitHub Pages
+
+The browser version uses the same frontend as the desktop app. It hides
+the desktop-only New button, while browser import, Fountain downloads,
+printing to PDF, and local draft autosave remain available. Drafts are
+stored in each user's browser and are not uploaded to a server.
+
+The repository includes a GitHub Actions workflow that publishes
+`screenplay-tauri/dist` whenever `main` is updated:
+
+1. Push or merge the version you want to publish into `main`.
+2. In the GitHub repository, open **Settings → Pages** and set the
+   build and deployment source to **GitHub Actions**.
+3. Open the **Actions** tab and wait for **Deploy ScreenRite to GitHub
+   Pages** to finish. Its deployment summary shows the site URL.
+
+The site will be available at
+`https://<GitHub-username>.github.io/SCREENRITE/`. No separate repository
+or backend is required.
