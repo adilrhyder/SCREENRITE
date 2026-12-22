@@ -555,6 +555,56 @@
 			opacity: 0;
 		}
 
+		/* Keep a separate copy of the screenplay styling for PDF customization. */
+		#ed {
+			box-sizing: border-box;
+			max-width: 62ch;
+			margin: 0 auto;
+			padding: calc(4vh + 160px) 1ch 50vh;
+			outline: 0;
+			caret-color: #111;
+			font:
+				12pt/1.3 "Courier Prime",
+				"Courier New",
+				Courier,
+				monospace;
+		}
+		#ed div {
+			min-height: 1.3em;
+			margin-top: 1.3em;
+			white-space: pre-wrap;
+		}
+		#ed div:first-child {
+			margin-top: 0;
+		}
+		#ed .scene,
+		#ed .character,
+		#ed .transition {
+			text-transform: uppercase;
+		}
+		#ed .scene {
+			font-weight: bold;
+			scroll-margin-top: calc(4vh + 160px);
+		}
+		#ed .character {
+			margin-left: 22ch;
+		}
+		#ed .dialogue {
+			margin-left: 10ch;
+			max-width: 35ch;
+		}
+		#ed .dialogue.paren {
+			margin-left: 16ch;
+			max-width: 20ch;
+		}
+		#ed .transition {
+			text-align: right;
+		}
+		#ed .character + .dialogue,
+		#ed .dialogue + .dialogue {
+			margin-top: 0;
+		}
+
 		/* The screenplay body no longer needs to stay narrow and
        centered for print — it can use the full printable page width
        (the @page rule below supplies the margins instead). */
@@ -595,10 +645,20 @@
 
 <!-- Title page widget: Title and Author fields. -->
 <div id="titlepage">
-	<input id="title" spellcheck="false" placeholder="Title here..." autocomplete="off" />
+	<input
+		id="title"
+		spellcheck="false"
+		placeholder="Title here..."
+		autocomplete="off"
+	/>
 	<div id="byline">
 		by
-		<input id="author" spellcheck="false" placeholder="your name here..." autocomplete="off" />
+		<input
+			id="author"
+			spellcheck="false"
+			placeholder="your name here..."
+			autocomplete="off"
+		/>
 	</div>
 	<div id="indexControls">
 		<button
@@ -633,7 +693,9 @@
 	<div id="fileActions">
 		<div id="fileButtons">
 			<button id="newBtn" class="fileBtn">New</button>
-			<span id="newDivider" class="fileDivider" aria-hidden="true">|</span>
+			<span id="newDivider" class="fileDivider" aria-hidden="true"
+				>|</span
+			>
 			<button id="importBtn" class="fileBtn">Import</button>
 			<span class="fileDivider" aria-hidden="true">|</span>
 			<button id="exportBtn" class="fileBtn">Export</button>
