@@ -1,2 +1,14 @@
 /src-tauri/target
 /src-tauri/gen
+
+# Tauri build outputs for the nested desktop project
+/screenplay-tauri/src-tauri/target/
+/screenplay-tauri/src-tauri/gen/
+
+# Keep only the Windows bundle icon; other sizes/platform icons are generated.
+/screenplay-tauri/src-tauri/icons/*
+!/screenplay-tauri/src-tauri/icons/app-icon-source.png
+!/screenplay-tauri/src-tauri/icons/icon.ico
+
+# Local Fountain export smoke tests
+*.fountain

@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  SCREENPLAY — a tiny, dependency-free screenwriting app.
+  ScreenRite — a tiny, dependency-free screenwriting app.
 
   This is a single HTML file. That means the page's structure (HTML),
   its appearance (CSS, inside the <style> tag), and its behavior
@@ -18,7 +18,7 @@
 -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Screenplay</title>
+<title>ScreenRite</title>
 <style>
 	/* ============================================================
      BASIC PAGE SETUP
@@ -34,6 +34,15 @@
 		color: #000;
 	}
 
+	html {
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+
+	html::-webkit-scrollbar {
+		display: none;
+	}
+
 	/* When text is selected (highlighted) with the mouse or keyboard,
      browsers normally show it in blue, or on some systems orange.
      This overrides that so selected text always shows as white text
@@ -47,20 +56,21 @@
 	}
 
 	/* ============================================================
-     TITLE PAGE WIDGET (top-left corner: Title / "by" / Author)
+     TITLE PAGE WIDGET (top-left corner: Title and Author)
      ============================================================ */
 
 	/* #titlepage is the small box in the top-left corner holding the
-     Title and Author fields. "position: fixed" keeps it glued to
+     Title, Author, and scene navigation controls. "position: fixed" keeps it glued to
      that spot on screen even if the document below is scrolled.
-     "pointer-events: none" makes clicks pass straight through this
-     box by default, so it doesn't block anything underneath — the
-     next rule turns clicking back on just for the fields inside it. */
+     "pointer-events: none" makes clicks pass through by default; the
+     text inputs opt back in below. */
 	#titlepage {
 		position: fixed;
-		top: 2vh;
-		left: 2ch;
+		top: 3vh;
+		left: 2vw;
 		z-index: 2;
+		box-sizing: border-box;
+		width: auto;
 		pointer-events: none;
 		display: flex;
 		flex-direction: column;
@@ -86,6 +96,7 @@
 		/* outline-offset: 0.15em; */
 		/* color: inherit; */
 		font: inherit;
+		/* font-weight: bold; */
 		text-align: left;
 		width: 22ch;
 	}
@@ -97,8 +108,101 @@
 		color: inherit;
 		opacity: 0.35;
 	}
+	#saveStatus {
+		font-size: 7pt;
+		opacity: 0.5;
+		white-space: nowrap;
+	}
+	#saveControls {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.1em;
+		white-space: nowrap;
+	}
+	#autosaveToggle,
+	#typingFeedbackToggle {
+		pointer-events: auto;
+		background: transparent;
+		border: 0;
+		padding: 0.3em;
+		color: inherit;
+		font: inherit;
+		font-size: 8pt;
+		text-align: center;
+		line-height: 1;
+		text-decoration: underline;
+		cursor: pointer;
+		opacity: 0.5;
+	}
+	#indexToggle {
+		pointer-events: auto;
+		background: transparent;
+		border: 0;
+		padding: 0.3em 0.3em 0.3em 0;
+		color: inherit;
+		font: inherit;
+		font-size: 11pt;
+		text-align: left;
+		line-height: 1;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+		opacity: 0.5;
+	}
+	#autosaveToggle:hover,
+	#typingFeedbackToggle:hover,
+	#indexToggle:hover {
+		opacity: 1;
+	}
 
-	#title {
+	#indexControls {
+		position: relative;
+		align-self: flex-start;
+		margin-left: 0.02in;
+	}
+	#sceneIndex {
+		position: absolute;
+		top: calc(100% + 0.3em);
+		left: 0;
+		z-index: 3;
+		box-sizing: border-box;
+		width: 26rem;
+		max-width: calc(100vw - 4vw);
+		max-height: 50vh;
+		overflow-y: auto;
+		padding: 0.35em;
+		border: 1px solid #000;
+		background: #fff;
+		pointer-events: auto;
+	}
+	#sceneIndex[hidden] {
+		display: none;
+	}
+	#sceneIndex button {
+		display: block;
+		width: 100%;
+		border: 0;
+		padding: 0.3em 0.4em;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: 9pt;
+		text-align: left;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+	#sceneIndex button:hover,
+	#sceneIndex button:focus-visible {
+		background: #eee;
+	}
+	#sceneIndex .empty {
+		padding: 0.3em 0.4em;
+		opacity: 0.5;
+	}
+
+	#titlepage input#title {
+		font-size: 10pt;
 		font-weight: bold;
 	} /* the Title field is shown in bold */
 
@@ -107,7 +211,7 @@
      real screenplay title page. */
 	#byline {
 		opacity: 0.8;
-		padding-left: 0.05in;
+		padding-left: 0.02in;
 	}
 	#byline input {
 		width: 19ch;
@@ -129,13 +233,28 @@
 		box-sizing: border-box;
 		max-width: 62ch;
 		margin: 0 auto;
-		padding: calc(4vh + 132px) 1ch 50vh;
+		padding: calc(4vh + 160px) 1ch 50vh;
 		outline: 0;
+		caret-color: #111;
 		font:
 			12pt/1.3 "Courier Prime",
 			"Courier New",
 			Courier,
 			monospace;
+	}
+	#ed.typing {
+		animation: typing-caret 160ms ease-out;
+	}
+	@keyframes typing-caret {
+		0% {
+			caret-color: #111;
+		}
+		45% {
+			caret-color: #b89a5b;
+		}
+		100% {
+			caret-color: #111;
+		}
 	}
 
 	/* Every line of the screenplay is its own <div> inside #ed (again,
@@ -170,16 +289,17 @@
 	}
 	#ed .scene {
 		font-weight: bold;
+		scroll-margin-top: calc(4vh + 160px);
 	}
 	#ed .character {
-		margin-left: 22ch;
+		margin-left: 27.5ch; /* was 22ch */
 	}
 	#ed .dialogue {
-		margin-left: 10ch;
+		margin-left: 12.5ch; /* was 10ch */
 		max-width: 35ch;
 	}
 	#ed .dialogue.paren {
-		margin-left: 16ch;
+		margin-left: 21.5ch; /*was 16ch*/
 		max-width: 20ch;
 	}
 	#ed .transition {
@@ -197,7 +317,7 @@
 
 	/* ============================================================
      THE BAR AT THE TOP OF THE SCREEN
-     (element-type legend, Tab hint, Import/Export buttons)
+     (element-type legend, Tab hint, New/Import/Export buttons)
      ============================================================ */
 
 	/* #bar is a strip fixed to the very top of the browser window (the
@@ -211,13 +331,14 @@
 		position: fixed;
 		top: 0;
 		left: 0;
-		right: 0;
+		box-sizing: border-box;
+		width: 100%;
 		background: #fff;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.6em;
-		padding: calc(2vh + 70px) 1ch 1.2vh;
+		padding: calc(2vh - 3px) 0 1.2vh;
 		pointer-events: none;
 		user-select: none;
 		font:
@@ -226,6 +347,22 @@
 			Courier,
 			monospace;
 	}
+	#brandLogo {
+		display: block;
+		width: 160px;
+		height: auto;
+		margin: 1em auto 1.1em;
+	}
+
+	/* #full-bar-row groups the logo, bar-row, and edge so they can be
+     positioned together. */
+	#full-bar-row {
+		/* padding-right: 3%; */
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1.1em;
+	}
 
 	/* #bar-row is the row of five words: Scene, Action, Character,
      Dialogue, Transition — a legend showing which type the current
@@ -233,7 +370,8 @@
      jump straight to each one. */
 	#bar-row {
 		display: flex;
-		gap: 4ch;
+		gap: 6ch;
+		padding-top: 1.5em;
 	}
 	#bar-row div {
 		text-align: center;
@@ -249,24 +387,47 @@
 		margin-top: 0.2em;
 	} /* the small "Alt+1" label under each word */
 
-	/* The small reminder below the row: "TAB — CYCLE TYPE". */
+	/* The small reminder below the row: "TAB TO CYCLE TYPE". */
 	#edge {
 		font-size: 8pt;
 		letter-spacing: 0.1em;
 		opacity: 0.3;
+		padding-right: 0%;
 	}
 
-	/* #fileActions holds the Import and Export buttons, pinned to the
-     top-right corner. */
+	/* #fileActions anchors the file buttons and save information to the
+     top-right corner, opposite the title and author. */
 	#fileActions {
 		position: absolute;
-		top: 2vh;
-		right: 2ch;
+		top: 3vh;
+		right: 2vw;
+		width: max-content;
 		display: flex;
-		gap: 1.5ch;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.65em;
+	}
+	#fileButtons {
+		position: relative;
+		display: grid;
+		grid-template-columns: 0.5fr auto 1fr auto 1fr;
+		align-items: center;
+		column-gap: 1ch;
+	}
+	#fileButtons.browser {
+		grid-template-columns: auto 1fr auto;
+	}
+	#fileButtons button:first-child {
+		justify-self: end;
+	}
+	#fileButtons button:last-child {
+		justify-self: end;
+	}
+	.fileDivider {
+		opacity: 0.35;
 	}
 
-	/* .fileBtn is a shared style for both the Import and Export
+	/* .fileBtn is a shared style for New, Import, and Export
      buttons: no default button border or background, just plain text
      that brightens on hover so it reads as clickable. "pointer-
      events: auto" re-enables clicking for just these buttons, since
@@ -294,8 +455,10 @@
      shown/hidden by JavaScript whenever Export is clicked. */
 	#exportMenu {
 		position: absolute;
-		top: calc(2vh + 1.6em);
-		right: 2ch;
+		top: calc(100% + 0.3em);
+		right: 0;
+		z-index: 1;
+		background: #fff;
 		pointer-events: auto;
 		display: flex;
 		flex-direction: column;
@@ -347,6 +510,8 @@
        whatever comes after the title page to start on a new page. */
 		#titlepage {
 			position: static;
+			transform: none;
+			width: auto;
 			display: block;
 			text-align: center;
 			padding: 2in 0.5in 1in;
@@ -358,13 +523,18 @@
 			width: 100%;
 			text-align: center;
 		}
-		#title {
+		#titlepage input#title {
 			font-size: 16pt;
 			text-transform: uppercase;
 			letter-spacing: 0.04em;
 		}
 		#byline {
 			margin-top: 0.8em;
+		}
+		#saveStatus,
+		#autosaveToggle,
+		#indexControls {
+			display: none;
 		}
 
 		/* On screen, "by" and the author's name sit on the same line.
@@ -396,6 +566,25 @@
 	/* The printed page's margins: a plain 1 inch on every side. */
 	@page {
 		margin: 1in;
+
+		@top-right {
+			content: counter(page) ".";
+			font:
+				bold 10.5pt "Courier Prime",
+				"Courier New",
+				Courier,
+				monospace;
+			text-align: right;
+		}
+	}
+
+	/* Offset the title sheet so the first screenplay page is numbered 1. */
+	@page :first {
+		counter-reset: page -1;
+
+		@top-right {
+			content: none;
+		}
 	}
 </style>
 
@@ -403,22 +592,23 @@
      THE PAGE'S VISIBLE CONTENT
      ================================================================ -->
 
-<!-- Title page widget: a Title field, a "by" label, and an Author
-     field. These are ordinary HTML <input> text boxes; the CSS above
-     (see #titlepage) is what makes them look borderless and minimal
-     instead of like typical gray browser input boxes. "placeholder"
-     is the faint hint text shown while a field is empty.
-     "autocomplete=off" tells the browser not to suggest previously
-     typed values from its own memory. -->
+<!-- Title page widget: Title and Author fields. -->
 <div id="titlepage">
-	<input
-		id="title"
-		placeholder="Title here..."
-		autocomplete="off"
-	/>
+	<input id="title" spellcheck="false" placeholder="Title here..." autocomplete="off" />
 	<div id="byline">
 		by
-		<input id="author" placeholder="your name here..." autocomplete="off" />
+		<input id="author" spellcheck="false" placeholder="your name here..." autocomplete="off" />
+	</div>
+	<div id="indexControls">
+		<button
+			id="indexToggle"
+			type="button"
+			aria-expanded="false"
+			aria-controls="sceneIndex"
+		>
+			Index
+		</button>
+		<nav id="sceneIndex" aria-label="Scene index" hidden></nav>
 	</div>
 </div>
 
@@ -435,24 +625,29 @@
      constantly. -->
 <div id="ed" spellcheck="false"></div>
 
-<!-- The bar fixed to the top of the screen: Import/Export buttons,
-     the (initially hidden) PDF/Fountain export menu, the row showing
-     the five line types with their Alt+1…Alt+5 shortcuts, and the
-     small Tab reminder underneath. -->
+<!-- The bar fixed to the top of the screen: New/Import/Export buttons and
+     save controls, the (initially hidden) export menu, the row showing
+     the five line types with their shortcuts, and a Tab reminder. -->
 <div id="bar">
 	<div id="fileActions">
-		<button id="importBtn" class="fileBtn">Import</button>
-		<button id="exportBtn" class="fileBtn">Export</button>
-	</div>
-
-	<!-- Hidden by default (the "hidden" attribute below). Clicking
-       Export, in the JavaScript, toggles this attribute on and off
-       to show or hide the menu. Each button carries a data-fmt
-       attribute ("pdf" or "fountain") that the JavaScript reads to
-       know which export format was picked. -->
-	<div id="exportMenu" hidden>
-		<button data-fmt="pdf">PDF</button>
-		<button data-fmt="fountain">Fountain</button>
+		<div id="fileButtons">
+			<button id="newBtn" class="fileBtn">New</button>
+			<span id="newDivider" class="fileDivider" aria-hidden="true">|</span>
+			<button id="importBtn" class="fileBtn">Import</button>
+			<span class="fileDivider" aria-hidden="true">|</span>
+			<button id="exportBtn" class="fileBtn">Export</button>
+			<!-- Hidden by default; clicking Export toggles this format menu. -->
+			<div id="exportMenu" hidden>
+				<button data-fmt="pdf">PDF</button>
+				<button data-fmt="fountain">Fountain</button>
+			</div>
+		</div>
+		<div id="saveControls">
+			<button id="autosaveToggle" type="button" aria-pressed="true">
+				Autosave: On
+			</button>
+			<div id="saveStatus" role="status" aria-live="polite"></div>
+		</div>
 	</div>
 
 	<!-- The five element types. Each carries a data-t attribute (short
@@ -461,16 +656,23 @@
        which type an Alt+N shortcut should switch to. The small
        <span class="key"> inside each one is just the "Alt+N" label
        shown underneath its name. -->
-	<div id="bar-row">
-		<div data-t="scene">Scene<span class="key">Alt+1</span></div>
-		<div data-t="action">Action<span class="key">Alt+2</span></div>
-		<div data-t="character">Character<span class="key">Alt+3</span></div>
-		<div data-t="dialogue">Dialogue<span class="key">Alt+4</span></div>
-		<div data-t="transition">Transition<span class="key">Alt+5</span></div>
-	</div>
+	<div id="full-bar-row">
+		<img id="brandLogo" src="header.png" alt="ScreenRite" />
+		<div id="bar-row">
+			<div data-t="scene">Scene<span class="key">Alt+1</span></div>
+			<div data-t="action">Action<span class="key">Alt+2</span></div>
+			<div data-t="character">
+				Character<span class="key">Alt+3</span>
+			</div>
+			<div data-t="dialogue">Dialogue<span class="key">Alt+4</span></div>
+			<div data-t="transition">
+				Transition<span class="key">Alt+5</span>
+			</div>
+		</div>
 
-	<!-- The small reminder that Tab cycles through the five types above. -->
-	<div id="edge">TAB — CYCLE TYPE</div>
+		<!-- The small reminder that Tab cycles through the five types above. -->
+		<div id="edge">TAB TO CYCLE TYPE</div>
+	</div>
 </div>
 
 <script>
@@ -843,30 +1045,188 @@
 	// the rest of the code can refer to them by name instead of looking
 	// them up again and again.
 	const titleEl = document.getElementById("title"),
-		authorEl = document.getElementById("author");
+		authorEl = document.getElementById("author"),
+		indexToggle = document.getElementById("indexToggle"),
+		sceneIndex = document.getElementById("sceneIndex");
+	const refreshSceneIndex = () => {
+		const scenes = Array.from(ed.children).filter(
+			(line) => line.dataset.t === "scene" && line.textContent.trim(),
+		);
+		if (!scenes.length) {
+			const empty = document.createElement("div");
+			empty.className = "empty";
+			empty.textContent = "No scenes yet";
+			sceneIndex.replaceChildren(empty);
+			return;
+		}
+
+		sceneIndex.replaceChildren(
+			...scenes.map((scene, index) => {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.textContent = `${index + 1}. ${scene.textContent.trim()}`;
+				button.addEventListener("click", () => {
+					scene.scrollIntoView({
+						behavior: "smooth",
+						block: "start",
+					});
+					sceneIndex.hidden = true;
+				});
+				return button;
+			}),
+		);
+	};
+	new MutationObserver(refreshSceneIndex).observe(ed, {
+		subtree: true,
+		childList: true,
+		characterData: true,
+		attributes: true,
+		attributeFilter: ["data-t"],
+	});
+	indexToggle.addEventListener("click", () => {
+		sceneIndex.hidden = !sceneIndex.hidden;
+		indexToggle.setAttribute("aria-expanded", String(!sceneIndex.hidden));
+	});
+	refreshSceneIndex();
 
 	/* ---------- autosave ----------
-   Automatically saves the current work to the browser's local
-   storage (so it's still there after closing the tab and coming back
-   later), without saving on every single keystroke, which would be
-   wasteful. Instead, every edit resets a short (400 millisecond)
-   timer, and the actual save only happens once typing has paused for
-   that long. */
-	let timer;
-	const flush = () => {
+   Keep a local recovery draft, and in the desktop app also save to
+   the last file chosen through Export > Fountain. */
+	let timer,
+		diskSaveQueue = Promise.resolve(),
+		lastDiskSaveError = "",
+		localStorageSaveError = "",
+		saveRevision = 0,
+		autosaveEnabled = true;
+	const tauriCore = () => window.__TAURI__ && window.__TAURI__.core;
+	try {
+		autosaveEnabled = localStorage.getItem(KEY + ":autosave") !== "off";
+	} catch (error) {
+		console.error("Could not read the autosave preference:", error);
+	}
+	const saveStatus = document.getElementById("saveStatus");
+	const autosaveToggle = document.getElementById("autosaveToggle");
+	const setSaveStatus = (message, error = "") => {
+		saveStatus.textContent = message;
+		saveStatus.title = error;
+	};
+	const updateAutosaveToggle = () => {
+		autosaveToggle.textContent =
+			"Autosave: " + (autosaveEnabled ? "On" : "Off");
+		autosaveToggle.setAttribute("aria-pressed", String(autosaveEnabled));
+	};
+	const reportFileSaveError = (error, revision = saveRevision) => {
+		const message = String(error);
+		if (message !== lastDiskSaveError)
+			console.error("Fountain autosave failed:", error);
+		lastDiskSaveError = message;
+		if (revision === saveRevision) setSaveStatus("Save failed", message);
+	};
+	const reportImportError = (error) => {
+		console.error("Fountain import failed:", error);
+		setSaveStatus("Open failed", String(error));
+	};
+	const queueDiskSave = (contents, revision, manual = false) => {
+		const core = tauriCore();
+		if (!core) return Promise.resolve({ saved: false, error: null });
+		const operation = diskSaveQueue.then(() => {
+			if (!manual && !autosaveEnabled) return false;
+			return core.invoke("autosave_fountain_file", { contents });
+		});
+		diskSaveQueue = operation.then(
+			(saved) => {
+				lastDiskSaveError = "";
+				if (revision === saveRevision) {
+					const message = localStorageSaveError
+						? saved
+							? "File saved; draft failed"
+							: "Draft save failed"
+						: saved
+							? "Saved to file"
+							: "Draft saved locally · Export to save";
+					setSaveStatus(message, localStorageSaveError);
+				}
+				return { saved, error: null };
+			},
+			(error) => {
+				reportFileSaveError(error, revision);
+				return { saved: false, error };
+			},
+		);
+		return diskSaveQueue;
+	};
+	const saveLocalDraft = () => {
 		try {
 			localStorage.setItem(KEY, ser());
 			localStorage.setItem(KEY + ":title", titleEl.value);
 			localStorage.setItem(KEY + ":author", authorEl.value);
-		} catch (e) {} // local storage can fail (e.g. in private browsing) — fail silently
+			localStorageSaveError = "";
+			return true;
+		} catch (error) {
+			localStorageSaveError = String(error);
+			console.error("Could not save the local screenplay draft:", error);
+			return false;
+		}
+	};
+	const flush = (manual = false) => {
+		clearTimeout(timer);
+		timer = null;
+		if (!manual && !autosaveEnabled) {
+			setSaveStatus("Autosave off");
+			return;
+		}
+		const revision = ++saveRevision;
+		const draftSaved = saveLocalDraft();
+		if (tauriCore()) {
+			setSaveStatus(
+				manual ? "Saving..." : "Autosaving...",
+				localStorageSaveError,
+			);
+			queueDiskSave(composedText(), revision, manual);
+		} else if (!draftSaved) {
+			setSaveStatus("Draft save failed", localStorageSaveError);
+		} else {
+			setSaveStatus("Draft saved locally");
+		}
 	};
 	const save = () => {
 		clearTimeout(timer);
-		timer = setTimeout(flush, 400);
+		if (!autosaveEnabled) {
+			setSaveStatus("Autosave off");
+			return;
+		}
+		saveRevision += 1;
+		setSaveStatus("Changes pending...");
+		timer = setTimeout(() => flush(), 400);
 	};
+	updateAutosaveToggle();
+	autosaveToggle.addEventListener("click", () => {
+		autosaveEnabled = !autosaveEnabled;
+		updateAutosaveToggle();
+		let preferenceError = "";
+		try {
+			localStorage.setItem(
+				KEY + ":autosave",
+				autosaveEnabled ? "on" : "off",
+			);
+		} catch (error) {
+			preferenceError = String(error);
+			console.error("Could not save the autosave preference:", error);
+		}
+		if (autosaveEnabled) {
+			save();
+		} else {
+			clearTimeout(timer);
+			timer = null;
+			saveRevision += 1;
+			setSaveStatus("Autosave off");
+		}
+		if (preferenceError)
+			setSaveStatus("Autosave setting not saved", preferenceError);
+	});
 	// Also save right away if the page is about to be closed or
 	// navigated away from, so nothing typed in the last 400ms is lost.
-	addEventListener("pagehide", flush);
+	addEventListener("pagehide", () => flush());
 	titleEl.addEventListener("input", save);
 	authorEl.addEventListener("input", save);
 
@@ -1070,24 +1430,39 @@
 		save();
 	});
 
-	/* ---------- files: Ctrl/Cmd+S saves .fountain, Ctrl/Cmd+O opens ----------
-   Browsers won't let a web page silently read files off disk, so to
-   open a file the app creates its own invisible <input type="file">
-   element and "clicks" it with code, which pops up the normal
-   operating-system file picker as if a person had clicked it. */
+	/* ---------- files: import and export ----------
+   The browser uses an invisible file input for import; the Tauri app
+   uses a native picker so the selected path can be tracked for saving. */
 	const picker = Object.assign(document.createElement("input"), {
 		type: "file",
 		accept: ".fountain,.txt",
 	});
-	picker.onchange = async () => {
-		const f = picker.files[0];
-		if (!f) return; // the picker may have been cancelled
-		const sp = splitTitlePage(await f.text()); // read the file's text and pull out Title:/Author: if present
+	const loadImportedText = (text) => {
+		const sp = splitTitlePage(text);
+		clearTimeout(timer);
+		timer = null;
+		saveRevision += 1;
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
 		render(parse(sp.body));
 		caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
-		flush();
+
+		if (!autosaveEnabled) {
+			setSaveStatus("Autosave off");
+		} else if (saveLocalDraft()) {
+			setSaveStatus(
+				tauriCore()
+					? "File opened; autosave ready"
+					: "Draft saved locally",
+			);
+		} else {
+			setSaveStatus("Draft save failed", localStorageSaveError);
+		}
+	};
+	picker.onchange = async () => {
+		const f = picker.files[0];
+		if (!f) return; // the picker may have been cancelled
+		loadImportedText(await f.text());
 	};
 
 	/* ---------- export ----------
@@ -1117,22 +1492,117 @@
 			.trim()
 			.slice(0, 40) || "screenplay";
 
-	// Trigger a download of the screenplay as a .fountain text file.
-	// Browsers have no direct "save this text as a file" function, so
-	// the standard trick is used here: wrap the text in a Blob (an
-	// in-memory, file-like object), create a temporary, invisible link
-	// (<a>) pointing at it with a "download" attribute, and click that
-	// link with code.
-	const downloadFountain = () => {
+	// Use a native Save dialog in the Tauri app; retain browser downloads
+	// when this page is opened outside the desktop shell.
+	const downloadFountain = async () => {
+		if (tauriCore()) {
+			await diskSaveQueue;
+			const revision = saveRevision;
+			const contents = composedText();
+			setSaveStatus("Choose save location...");
+			try {
+				const saved = await tauriCore().invoke("save_fountain_file", {
+					suggestedName: filenameBase() + ".fountain",
+					contents,
+				});
+				lastDiskSaveError = "";
+				if (saved) {
+					const draftSaved = saveLocalDraft();
+					if (revision === saveRevision)
+						setSaveStatus(
+							draftSaved
+								? "Saved to file"
+								: "File saved; draft failed",
+							localStorageSaveError,
+						);
+				} else if (revision === saveRevision) {
+					setSaveStatus("Save cancelled", localStorageSaveError);
+				}
+			} catch (error) {
+				reportFileSaveError(error, revision);
+			}
+			return;
+		}
+
+		const contents = composedText();
 		const a = Object.assign(document.createElement("a"), {
 			href: URL.createObjectURL(
-				new Blob([composedText() + "\n"], { type: "text/plain" }),
+				new Blob([contents + "\n"], { type: "text/plain" }),
 			),
 			download: filenameBase() + ".fountain",
 		});
 		a.click();
 		URL.revokeObjectURL(a.href); // clean up the temporary object URL afterwards
+		if (saveLocalDraft()) setSaveStatus("Exported");
+		else setSaveStatus("Exported; draft failed", localStorageSaveError);
 	};
+	const saveCurrentFountain = () => {
+		clearTimeout(timer);
+		flush(true);
+	};
+
+	const newBtn = document.getElementById("newBtn");
+	const newDivider = document.getElementById("newDivider");
+	const fileButtons = document.getElementById("fileButtons");
+	const isTauriApp = Boolean(tauriCore());
+	newBtn.hidden = !isTauriApp;
+	newDivider.hidden = !isTauriApp;
+	fileButtons.classList.toggle("browser", !isTauriApp);
+	newBtn.addEventListener("click", async () => {
+		const core = tauriCore();
+		if (!core) {
+			setSaveStatus("Creating files is available in the desktop app");
+			return;
+		}
+
+		const currentHasContent = Boolean(
+			titleEl.value.trim() || authorEl.value.trim() || ser().trim(),
+		);
+		saveCurrentFountain();
+		const previousSave = await diskSaveQueue;
+		if (previousSave.error) return;
+		if (!previousSave.saved && currentHasContent) {
+			if (localStorageSaveError) return;
+			if (
+				!confirm(
+					"The current screenplay is only saved as a local draft. Creating a new file will replace that draft. Continue?",
+				)
+			) {
+				setSaveStatus("New file cancelled");
+				return;
+			}
+		}
+
+		setSaveStatus("Choose save location...");
+		try {
+			const saved = await core.invoke("save_fountain_file", {
+				suggestedName: "Untitled.fountain",
+				contents: "",
+			});
+			if (!saved) {
+				setSaveStatus("New file cancelled");
+				return;
+			}
+
+			clearTimeout(timer);
+			timer = null;
+			saveRevision += 1;
+			titleEl.value = "";
+			authorEl.value = "";
+			render([]);
+			caret(ed.lastElementChild, 0);
+			updateBar();
+
+			if (saveLocalDraft()) setSaveStatus("New file created");
+			else
+				setSaveStatus(
+					"File created; draft failed",
+					localStorageSaveError,
+				);
+		} catch (error) {
+			reportFileSaveError(error);
+		}
+	});
 
 	// "Exporting as PDF" is really just opening the browser's built-in
 	// print dialog; the @media print rules in the <style> section above
@@ -1140,9 +1610,38 @@
 	// and screenplay, instead of a copy of the on-screen editing view.
 	const exportPDF = () => print(); // the print stylesheet formats the page; "Save as PDF" happens in the dialog
 
-	// Wire the Import button up to open the file picker defined above.
+	// Use a native file picker in Tauri and the browser input otherwise.
 	const importBtn = document.getElementById("importBtn");
-	importBtn.addEventListener("click", () => picker.click());
+	importBtn.addEventListener("click", async () => {
+		const core = tauriCore();
+		if (!core) {
+			picker.click();
+			return;
+		}
+
+		const pendingTimer = timer !== undefined && timer !== null;
+		if (pendingTimer && autosaveEnabled) flush();
+		const previousSave = await diskSaveQueue;
+		if (
+			pendingTimer &&
+			autosaveEnabled &&
+			previousSave &&
+			previousSave.error
+		)
+			return;
+
+		setSaveStatus("Choose file to open...");
+		try {
+			const contents = await core.invoke("import_fountain_file");
+			if (contents === null) {
+				setSaveStatus("Open cancelled");
+				return;
+			}
+			loadImportedText(contents);
+		} catch (error) {
+			reportImportError(error);
+		}
+	});
 
 	// Wire the Export button up to show/hide its small PDF/Fountain menu,
 	// and wire that menu up so clicking either option exports in that
@@ -1171,14 +1670,13 @@
 			exportMenu.hidden = true;
 	});
 
-	// Keyboard shortcuts: Ctrl+S (or Cmd+S on a Mac) downloads a .fountain
-	// file; Ctrl+O (or Cmd+O) opens the file picker. These work no matter
-	// where on the page the cursor currently is.
+	// Ctrl+S flushes autosave without opening a dialog. Ctrl+O opens
+	// the file picker.
 	addEventListener("keydown", (e) => {
 		if (!(e.ctrlKey || e.metaKey)) return;
 		if (e.key === "s") {
 			e.preventDefault();
-			downloadFountain();
+			saveCurrentFountain();
 		} else if (e.key === "o") {
 			e.preventDefault();
 			picker.click();
@@ -1218,4 +1716,6 @@
 	ed.focus();
 	caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 	updateBar();
+	if (autosaveEnabled) flush();
+	else setSaveStatus("Autosave off");
 </script>

@@ -1,11 +1,13 @@
-# Screenplay — desktop shell (Windows)
+# ScreenRite — desktop shell (Windows)
 
-This wraps your existing `screenplay.html` in a native Windows window
-using Tauri, instead of a browser tab. Nothing in your HTML, CSS, or
-JavaScript has been changed — it's copied into `dist/index.html`
-exactly as you uploaded it. Autosave, Import, Export (PDF and
-Fountain), and every keyboard shortcut all keep working the same way
-they did in the browser.
+This wraps your `screenplay.html` in a native Windows window using
+Tauri, instead of a browser tab. The editor is unchanged; Fountain
+export uses a native Save dialog in the desktop app and falls back to
+browser downloads when opened in a regular browser. When autosave is
+enabled, drafts are kept in local storage; after choosing a Fountain
+file, desktop autosave also writes edits to that file. Save progress
+appears under the Import/Export actions, with an underlined toggle
+below it to turn autosave on or off.
 
 What Tauri adds is the shell around it: a plain window with no address
 bar, tabs, or bookmarks — and, because it's built on Rust and your
@@ -13,10 +15,10 @@ machine's own WebView2 (not a bundled copy of Chromium, like Electron
 uses), the result is a few megabytes instead of 100+, and starts in
 well under a second.
 
-I haven't been able to actually compile or run this myself — I don't
-have a Windows machine to test on in this environment — so treat this
-as a first pass to run on your own machine. If `cargo tauri dev`
-reports an error, paste it back to me and I'll help fix it.
+The Rust app passes `cargo check` on Windows. The save dialog and
+autosave behavior still need an interactive run in the desktop app.
+If `cargo tauri dev` reports an error, paste it back to me and I'll
+help fix it.
 
 ## 1. Install Rust
 
@@ -43,18 +45,17 @@ HTML/CSS/JS with nothing to compile.
 
 An icon is required before `cargo tauri build` can produce a real
 installer (it's optional for `cargo tauri dev`, which just runs the
-app in place). A simple placeholder image is included at
-`src-tauri/icons/app-icon-source.png` — from the project's root
-folder, run:
+app in place). The project-root `Logo.png` is used for both the app
+icon and the centered header logo. From the `screenplay-tauri` folder,
+run:
 
 ```
-cargo tauri icon src-tauri/icons/app-icon-source.png
+cargo tauri icon dist/Logo.png
 ```
 
 This generates the full `icons/` folder, including `icon.ico`, which
-`tauri.conf.json` already points to. Swap in your own square image
-(ideally 1024×1024) later and re-run the same command whenever you
-want a different icon.
+`tauri.conf.json` already points to. Re-run the command whenever you
+replace `Logo.png`.
 
 ## 4. Run it
 
@@ -66,7 +67,7 @@ cargo tauri dev
 
 The first run will take a few minutes — it downloads and compiles the
 Rust dependencies. After that, starting it again is fast. This opens
-your screenplay app in its own window.
+ScreenRite in its own window.
 
 ## 5. Build a real, shareable installer
 
@@ -74,22 +75,22 @@ your screenplay app in its own window.
 cargo tauri build
 ```
 
-This produces `Screenplay.exe` and an NSIS installer under
+This produces `ScreenRite.exe` and an NSIS installer under
 `src-tauri/target/release/bundle/nsis/`. That installer is what you'd
 actually send to someone else to install the app on their own PC.
 
-## What's deliberately not included yet
+## Current behavior and future work
 
-- **Native Save/Open.** Right now, Import and Export still work exactly
-  as they did in the browser: Export > Fountain downloads a new file
-  each time (via WebView2's own built-in download handling, which
-  should work unchanged), and Import opens the same file-picker dialog
-  as before. A real desktop app could instead remember the file you
-  opened and overwrite it directly on Ctrl+S, and offer a proper "Save
-  As." That needs two small Tauri plugins (`dialog` and `fs`) wired in
-  on both the Rust and JavaScript sides — a good next step once this
-  basic shell is confirmed working on your machine, but left out of
-  this first pass to keep it simple and easier to verify.
+- **Native file handling.** New opens a native Save As dialog and
+  creates an empty `.fountain` file; that file becomes the active save
+  target. Export > Fountain also opens a native Save As dialog, while
+  Import opens a native picker and makes the selected file active.
+  Edits autosave to the active file when enabled, and Ctrl+S saves it
+  immediately without a dialog. With no active file, Ctrl+S saves the
+  local draft; use New or Export to choose a file. The autosave toggle
+  controls both local draft and file autosaving, and its setting is
+  remembered between launches. Browser imports use the browser picker
+  and do not provide a disk path.
 - **A frameless window.** It currently keeps the plain Windows title
   bar (just the title, minimize/maximize/close — no menu, no toolbar).
   Removing that too, so the page's own black-on-white design goes all
@@ -97,3 +98,23 @@ actually send to someone else to install the app on their own PC.
   want it; it just requires a small drag-handle region added to the
   page, since removing the OS title bar also removes the OS's usual
   way of letting you move the window.
+
+## Publish the browser version with GitHub Pages
+
+The browser version uses the same frontend as the desktop app. It hides
+the desktop-only New button, while browser import, Fountain downloads,
+printing to PDF, and local draft autosave remain available. Drafts are
+stored in each user's browser and are not uploaded to a server.
+
+The repository includes a GitHub Actions workflow that publishes
+`screenplay-tauri/dist` whenever `main` is updated:
+
+1. Push or merge the version you want to publish into `main`.
+2. In the GitHub repository, open **Settings → Pages** and set the
+   build and deployment source to **GitHub Actions**.
+3. Open the **Actions** tab and wait for **Deploy ScreenRite to GitHub
+   Pages** to finish. Its deployment summary shows the site URL.
+
+The site will be available at
+`https://<GitHub-username>.github.io/SCREENRITE/`. No separate repository
+or backend is required.
