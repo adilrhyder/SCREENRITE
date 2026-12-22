@@ -115,6 +115,10 @@ The repository includes a GitHub Actions workflow that publishes
 3. Open the **Actions** tab and wait for **Deploy ScreenRite to GitHub
    Pages** to finish. Its deployment summary shows the site URL.
 
+The browser tab icon is `dist/Logo.png`, referenced by `dist/index.html`.
+The workflow uploads the whole `dist` folder, so no additional Actions
+step is needed; keep the icon filename and capitalization unchanged.
+
 The site will be available at
 `https://<GitHub-username>.github.io/SCREENRITE/`. No separate repository
 or backend is required.
