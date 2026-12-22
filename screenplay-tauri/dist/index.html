@@ -66,7 +66,7 @@
      text inputs opt back in below. */
 	#titlepage {
 		position: fixed;
-		top: 2vh;
+		top: 3vh;
 		left: 2vw;
 		z-index: 2;
 		box-sizing: border-box;
@@ -120,7 +120,7 @@
 		gap: 0.1em;
 		white-space: nowrap;
 	}
-	#autosaveToggle{
+	#autosaveToggle {
 		pointer-events: auto;
 		background: transparent;
 		border: 0;
@@ -332,10 +332,9 @@
 	}
 	#brandLogo {
 		display: block;
-		width: 44px;
-		height: 44px;
-		object-fit: contain;
-		margin-bottom: 1.1em;
+		width: 160px;
+		height: auto;
+		margin: 1em auto 1.1em;
 	}
 
 	/* #full-bar-row groups the logo, bar-row, and edge so they can be
@@ -354,7 +353,8 @@
      jump straight to each one. */
 	#bar-row {
 		display: flex;
-		gap: 4ch;
+		gap: 6ch;
+		padding-top: 1.5em;
 	}
 	#bar-row div {
 		text-align: center;
@@ -375,13 +375,14 @@
 		font-size: 8pt;
 		letter-spacing: 0.1em;
 		opacity: 0.3;
+		padding-right: 0%;
 	}
 
 	/* #fileActions anchors the file buttons and save information to the
      top-right corner, opposite the title and author. */
 	#fileActions {
 		position: absolute;
-		top: 2vh;
+		top: 3vh;
 		right: 2vw;
 		width: max-content;
 		display: flex;
@@ -548,7 +549,11 @@
 
 		@top-right {
 			content: counter(page) ".";
-			font: bold 10.5pt "Courier Prime", "Courier New", Courier, monospace;
+			font:
+				bold 10.5pt "Courier Prime",
+				"Courier New",
+				Courier,
+				monospace;
 			text-align: right;
 		}
 	}
@@ -569,10 +574,10 @@
 
 <!-- Title page widget: Title and Author fields. -->
 <div id="titlepage">
-	<input id="title" placeholder="Title here..." autocomplete="off" />
+	<input id="title" spellcheck="false" placeholder="Title here..." autocomplete="off" />
 	<div id="byline">
 		by
-		<input id="author" placeholder="your name here..." autocomplete="off" />
+		<input id="author" spellcheck="false" placeholder="your name here..." autocomplete="off" />
 	</div>
 	<div id="indexControls">
 		<button
@@ -632,7 +637,7 @@
        <span class="key"> inside each one is just the "Alt+N" label
        shown underneath its name. -->
 	<div id="full-bar-row">
-		<img id="brandLogo" src="Logo.png" alt="ScreenRite" />
+		<img id="brandLogo" src="header.png" alt="ScreenRite" />
 		<div id="bar-row">
 			<div data-t="scene">Scene<span class="key">Alt+1</span></div>
 			<div data-t="action">Action<span class="key">Alt+2</span></div>
@@ -1040,12 +1045,13 @@
 				const button = document.createElement("button");
 				button.type = "button";
 				button.textContent = `${index + 1}. ${scene.textContent.trim()}`;
-				button.addEventListener("click", () =>
-					{
-						scene.scrollIntoView({ behavior: "smooth", block: "start" })
-						sceneIndex.hidden = true;
-					}
-				);
+				button.addEventListener("click", () => {
+					scene.scrollIntoView({
+						behavior: "smooth",
+						block: "start",
+					});
+					sceneIndex.hidden = true;
+				});
 				return button;
 			}),
 		);
@@ -1562,7 +1568,11 @@
 			updateBar();
 
 			if (saveLocalDraft()) setSaveStatus("New file created");
-			else setSaveStatus("File created; draft failed", localStorageSaveError);
+			else
+				setSaveStatus(
+					"File created; draft failed",
+					localStorageSaveError,
+				);
 		} catch (error) {
 			reportFileSaveError(error);
 		}
