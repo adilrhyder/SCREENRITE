@@ -1098,16 +1098,22 @@
 	// (like "(whispering)") rather than ordinary dialogue.
 	const sty = (b) => {
 		const t = b.dataset.t;
-		const isUrdu = isUrduText(b.textContent);
+		const text = b.textContent;
+		const isUrdu = isUrduText(text);
+		// An empty new line keeps the writing direction of its predecessor.
+		const inheritsRtl =
+			!text.trim() &&
+			b.previousElementSibling &&
+			b.previousElementSibling.dir === "rtl";
 		b.className = [
-			t === "dialogue" && /^\s*\(/.test(b.textContent)
+			t === "dialogue" && /^\s*\(/.test(text)
 				? "dialogue paren"
 				: t,
 			isUrdu ? "urdu" : "",
 		]
 			.filter(Boolean)
 			.join(" ");
-		b.dir = isUrdu ? "rtl" : "ltr";
+		b.dir = isUrdu || inheritsRtl ? "rtl" : "ltr";
 		if (isUrdu) b.lang = "ur";
 		else b.removeAttribute("lang");
 	};
@@ -1565,6 +1571,7 @@
 			} else {
 				const n = mk(type, rest);
 				c.after(n);
+				sty(n);
 				caret(n, 0);
 			}
 			save();
