@@ -1,12 +1,13 @@
 <!doctype html>
 <!--
-  ScreenRite — a tiny, dependency-free screenwriting app.
+  ScreenRite — a tiny screenwriting app with no JavaScript dependencies.
 
   This is a single HTML file. That means the page's structure (HTML),
   its appearance (CSS, inside the <style> tag), and its behavior
   (JavaScript, inside the <script> tag) all live in one place, with no
   separate files and nothing to install. Opening this file in any web
-  browser is enough to run the whole app.
+  browser is enough to run the whole app. Gulzar is loaded from Google
+  Fonts when online and falls back to a system serif font offline.
 
   If you're new to HTML: a browser reads this file from top to bottom.
   Tags like <div>, <input>, and <button> describe pieces of the page.
@@ -20,14 +21,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>ScreenRite</title>
 <link rel="icon" type="image/png" href="Logo.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+	href="https://fonts.googleapis.com/css2?family=Gulzar&display=swap"
+	rel="stylesheet"
+/>
 <style>
 	/* ============================================================
-     BASIC PAGE SETUP
-     ============================================================ */
+	    BASIC PAGE SETUP
+	    ============================================================ */
 
 	/* The whole page: no default margin, white background, black text.
-     This is the "black text on white background" look the app is
-     built around. */
+	    This is the "black text on white background" look the app is
+	    built around. */
 	html,
 	body {
 		margin: 0;
@@ -45,11 +52,11 @@
 	}
 
 	/* When text is selected (highlighted) with the mouse or keyboard,
-     browsers normally show it in blue, or on some systems orange.
-     This overrides that so selected text always shows as white text
-     on a black background, matching the app's black-and-white look.
-     ::selection targets the highlight in most browsers;
-     ::-moz-selection is the same thing for older Firefox versions. */
+	    browsers normally show it in blue, or on some systems orange.
+	    This overrides that so selected text always shows as white text
+	    on a black background, matching the app's black-and-white look.
+	    ::selection targets the highlight in most browsers;
+	    ::-moz-selection is the same thing for older Firefox versions. */
 	::selection,
 	::-moz-selection {
 		background: #000;
@@ -57,14 +64,14 @@
 	}
 
 	/* ============================================================
-     TITLE PAGE WIDGET (top-left corner: Title and Author)
-     ============================================================ */
+	    TITLE PAGE WIDGET (top-left corner: Title and Author)
+	    ============================================================ */
 
 	/* #titlepage is the small box in the top-left corner holding the
-     Title, Author, and scene navigation controls. "position: fixed" keeps it glued to
-     that spot on screen even if the document below is scrolled.
-     "pointer-events: none" makes clicks pass through by default; the
-     text inputs opt back in below. */
+	    Title, Author, and scene navigation controls. "position: fixed" keeps it glued to
+	    that spot on screen even if the document below is scrolled.
+	    "pointer-events: none" makes clicks pass through by default; the
+	    text inputs opt back in below. */
 	#titlepage {
 		position: fixed;
 		top: 3vh;
@@ -84,11 +91,11 @@
 	}
 
 	/* The actual <input> text boxes (Title, Author). "pointer-events:
-     auto" re-enables clicking/typing just for these, undoing the
-     "none" set on the parent above. The rest strips away the
-     browser's normal gray input box: no border, see-through
-     background, and font/color inherited from the page instead of
-     the browser's own defaults. */
+	    auto" re-enables clicking/typing just for these, undoing the
+	    "none" set on the parent above. The rest strips away the
+	    browser's normal gray input box: no border, see-through
+	    background, and font/color inherited from the page instead of
+	    the browser's own defaults. */
 	#titlepage input {
 		pointer-events: auto;
 		background: transparent;
@@ -103,8 +110,8 @@
 	}
 
 	/* The faint placeholder text ("Enter title here...") shown while a
-     field is empty. ::placeholder styles just that hint text.
-     opacity: .35 makes it noticeably fainter than real typed text. */
+	    field is empty. ::placeholder styles just that hint text.
+	    opacity: .35 makes it noticeably fainter than real typed text. */
 	#titlepage input::placeholder {
 		color: inherit;
 		opacity: 0.35;
@@ -162,7 +169,7 @@
 		margin-left: 0.02in;
 		background: transparent;
 		border: 0;
-		padding: 0.3em 0.3em 0.3em 0;
+		padding: 0.5em 0.3em 0.3em 0;
 		color: inherit;
 		font: inherit;
 		font-size: 11pt;
@@ -222,8 +229,8 @@
 	} /* the Title field is shown in bold */
 
 	/* #byline is the "by [author]" line under the title. opacity: .8
-     makes it a touch fainter than the title, as is conventional on a
-     real screenplay title page. */
+	    makes it a touch fainter than the title, as is conventional on a
+	    real screenplay title page. */
 	#byline {
 		opacity: 0.8;
 		padding-left: 0.02in;
@@ -234,21 +241,21 @@
 	} /* just enough room to type a name */
 
 	/* ============================================================
-     THE SCREENPLAY TEXT ITSELF
-     ============================================================ */
+	    THE SCREENPLAY TEXT ITSELF
+	    ============================================================ */
 
 	/* #ed is the big area where the actual screenplay is written. It
-     is not a plain <textarea> — it is a styled, directly-editable
-     <div> (see the HTML below, and the JavaScript's explanation of
-     why). A fixed max width plus "margin: 0 auto" keeps lines from
-     stretching edge-to-edge across the window, which is easier to
-     read. The top padding leaves room so the fixed bar described
-     further down doesn't cover the first line of text. */
+	    is not a plain <textarea> — it is a styled, directly-editable
+	    <div> (see the HTML below, and the JavaScript's explanation of
+	    why). A fixed max width plus "margin: 0 auto" keeps lines from
+	    stretching edge-to-edge across the window, which is easier to
+	    read. The top padding leaves room so the fixed bar described
+	    further down doesn't cover the first line of text. */
 	#ed {
 		box-sizing: border-box;
 		max-width: 62ch;
 		margin: 0 auto;
-		padding: calc(4vh + 160px) 1ch 50vh;
+		padding: calc(4vh + 180px) 1ch 50vh;
 		outline: 0;
 		caret-color: #111;
 		font:
@@ -273,9 +280,9 @@
 	}
 
 	/* Every line of the screenplay is its own <div> inside #ed (again,
-     explained in the JavaScript). This gives each one some space
-     above it and preserves whatever spacing/line breaks were
-     actually typed (white-space: pre-wrap). */
+	    explained in the JavaScript). This gives each one some space
+	    above it and preserves whatever spacing/line breaks were
+	    actually typed (white-space: pre-wrap). */
 	#ed div {
 		min-height: 1.3em;
 		margin-top: 1.3em;
@@ -286,17 +293,17 @@
 	} /* no extra gap above the very first line */
 
 	/* Each line is tagged with a "type" (scene heading, action,
-     character name, dialogue, or transition) via a CSS class. These
-     rules give each type its traditional screenplay look:
-       - scene headings, character names, and transitions are shown
-         in capitals even if typed in lowercase;
-       - scene headings are also bold, to stand out;
-       - character names are indented, roughly centered above dialogue;
-       - dialogue is indented and narrower than the full page width;
-       - a parenthetical, like "(whispering)", sits further in and is
-         narrower again;
-       - transitions, like "CUT TO:", are pushed to the right edge,
-         the traditional way they're set in a screenplay. */
+	    character name, dialogue, or transition) via a CSS class. These
+	    rules give each type its traditional screenplay look:
+	      - scene headings, character names, and transitions are shown
+	        in capitals even if typed in lowercase;
+	      - scene headings are also bold, to stand out;
+	      - character names are indented, roughly centered above dialogue;
+	      - dialogue is indented and narrower than the full page width;
+	      - a parenthetical, like "(whispering)", sits further in and is
+	        narrower again;
+	      - transitions, like "CUT TO:", are pushed to the right edge,
+	        the traditional way they're set in a screenplay. */
 	#ed .scene,
 	#ed .character,
 	#ed .transition {
@@ -317,31 +324,56 @@
 		margin-left: 21.5ch; /*was 16ch*/
 		max-width: 20ch;
 	}
+	/* Keep screenplay spacing fixed while using a larger Urdu face. */
+	#ed .urdu {
+		font-family: "Gulzar", serif;
+		font-size: 14pt;
+		line-height: 15.6pt;
+		min-height: 15.6pt;
+		margin-top: 15.6pt;
+		direction: rtl;
+	}
+	#ed .urdu:first-child {
+		margin-top: 0;
+	}
+	#ed .character.urdu {
+		margin-left: 3in;
+		margin-bottom: 0.18in;
+		text-align: left;
+	}
+	#ed .dialogue.urdu {
+		margin-left: 0.2in;
+		max-width: 3.5in;
+	}
+	#ed .dialogue.paren.urdu {
+		margin-left: 2.15in;
+		max-width: 2in;
+	}
 	#ed .transition {
 		text-align: right;
 	}
 
 	/* Every line normally gets a gap above it (see "#ed div" above),
-     but a dialogue line right after a character name, or right after
-     another dialogue line, should sit snugly without that extra gap
-     — this rule removes it just for those cases. */
+	    but a dialogue line right after a character name, or right after
+	    another dialogue line, should sit snugly without that extra gap
+	    — this rule removes it just for those cases. */
 	#ed .character + .dialogue,
 	#ed .dialogue + .dialogue {
 		margin-top: 0;
 	}
 
 	/* ============================================================
-     THE BAR AT THE TOP OF THE SCREEN
-     (element-type legend, Tab hint, New/Import/Export buttons)
-     ============================================================ */
+	    THE BAR AT THE TOP OF THE SCREEN
+	    (element-type legend, Tab hint, New/Import/Export buttons)
+	    ============================================================ */
 
 	/* #bar is a strip fixed to the very top of the browser window (the
-     same "position: fixed" trick as the title page widget above). It
-     ignores clicks by default (pointer-events: none), since it's
-     mostly informational text, except where specific buttons inside
-     it turn clicking back on. "user-select: none" stops this
-     instructional text from being accidentally highlighted as if it
-     were part of the screenplay. */
+	    same "position: fixed" trick as the title page widget above). It
+	    ignores clicks by default (pointer-events: none), since it's
+	    mostly informational text, except where specific buttons inside
+	    it turn clicking back on. "user-select: none" stops this
+	    instructional text from being accidentally highlighted as if it
+	    were part of the screenplay. */
 	#bar {
 		position: fixed;
 		top: 0;
@@ -370,7 +402,7 @@
 	}
 
 	/* #full-bar-row groups the logo, bar-row, and edge so they can be
-     positioned together. */
+	    positioned together. */
 	#full-bar-row {
 		/* padding-right: 3%; */
 		display: flex;
@@ -380,9 +412,9 @@
 	}
 
 	/* #bar-row is the row of five words: Scene, Action, Character,
-     Dialogue, Transition — a legend showing which type the current
-     line is, and a reminder of the Alt+1 through Alt+5 shortcuts that
-     jump straight to each one. */
+	    Dialogue, Transition — a legend showing which type the current
+	    line is, and a reminder of the Alt+1 through Alt+5 shortcuts that
+	    jump straight to each one. */
 	#bar-row {
 		display: flex;
 		gap: 6ch;
@@ -407,11 +439,11 @@
 		font-size: 8pt;
 		letter-spacing: 0.1em;
 		opacity: 0.3;
-		padding-right: 0%;
+		padding-top: 1%;
 	}
 
 	/* #fileActions anchors the file buttons and save information to the
-     top-right corner, opposite the title and author. */
+	    top-right corner, opposite the title and author. */
 	#fileActions {
 		position: absolute;
 		top: 3vh;
@@ -443,10 +475,10 @@
 	}
 
 	/* .fileBtn is a shared style for New, Import, and Export
-     buttons: no default button border or background, just plain text
-     that brightens on hover so it reads as clickable. "pointer-
-     events: auto" re-enables clicking for just these buttons, since
-     the #bar they sit inside otherwise ignores clicks (see above). */
+	    buttons: no default button border or background, just plain text
+	    that brightens on hover so it reads as clickable. "pointer-
+	    events: auto" re-enables clicking for just these buttons, since
+	    the #bar they sit inside otherwise ignores clicks (see above). */
 	.fileBtn {
 		pointer-events: auto;
 		background: none;
@@ -465,9 +497,9 @@
 	}
 
 	/* #exportMenu is the small "PDF / Fountain" menu that appears under
-     the Export button once clicked. It starts hidden (see the HTML's
-     "hidden" attribute and the [hidden] rule just below) and is
-     shown/hidden by JavaScript whenever Export is clicked. */
+	    the Export button once clicked. It starts hidden (see the HTML's
+	    "hidden" attribute and the [hidden] rule just below) and is
+	    shown/hidden by JavaScript whenever Export is clicked. */
 	#exportMenu {
 		position: absolute;
 		top: calc(100% + 0.3em);
@@ -500,29 +532,29 @@
 	}
 
 	/* ============================================================
-     PRINTING / "EXPORT AS PDF"
-     ============================================================
-     This app has no PDF-writing code of its own — exporting to PDF
-     just opens the browser's own Print dialog, where "Save as PDF"
-     is one of the normal destinations. The rules below only take
-     effect while printing (or previewing that dialog) and are
-     invisible the rest of the time; they rearrange the title page
-     and hide the on-screen controls so the printed result looks like
-     a proper screenplay rather than a copy of the editing screen. */
+	    PRINTING / "EXPORT AS PDF"
+	    ============================================================
+	    This app has no PDF-writing code of its own — exporting to PDF
+	    just opens the browser's own Print dialog, where "Save as PDF"
+	    is one of the normal destinations. The rules below only take
+	    effect while printing (or previewing that dialog) and are
+	    invisible the rest of the time; they rearrange the title page
+	    and hide the on-screen controls so the printed result looks like
+	    a proper screenplay rather than a copy of the editing screen. */
 	@media print {
 		/* The top bar and the export menu are only useful on screen —
-       hide them completely in the printed/PDF version. */
+	      hide them completely in the printed/PDF version. */
 		#bar,
 		#exportMenu {
 			display: none !important;
 		}
 
 		/* On screen, the title page is a small fixed box in the corner.
-       When printing, turn it back into an ordinary, centered block
-       at the top of the page — like a real title page. The
-       "break-after"/"page-break-after" pair (two ways of writing the
-       same instruction, for older and newer browsers) forces
-       whatever comes after the title page to start on a new page. */
+	      When printing, turn it back into an ordinary, centered block
+	      at the top of the page — like a real title page. The
+	      "break-after"/"page-break-after" pair (two ways of writing the
+	      same instruction, for older and newer browsers) forces
+	      whatever comes after the title page to start on a new page. */
 		#titlepage {
 			position: static;
 			transform: none;
@@ -546,6 +578,7 @@
 		#byline {
 			margin-top: 0.8em;
 		}
+		#pageCount,
 		#saveStatus,
 		#autosaveToggle,
 		#indexControls {
@@ -553,9 +586,9 @@
 		}
 
 		/* On screen, "by" and the author's name sit on the same line.
-       When printing, the author field becomes a block-level element
-       so it drops to its own line below "by" instead — the one
-       deliberate difference between the screen and PDF layouts. */
+	      When printing, the author field becomes a block-level element
+	      so it drops to its own line below "by" instead — the one
+	      deliberate difference between the screen and PDF layouts. */
 		#byline input {
 			display: block;
 			width: 60%;
@@ -563,8 +596,8 @@
 		}
 
 		/* Placeholder hint text ("Enter title here...") is useful on
-       screen but should never show up in a printed/exported PDF, so
-       it's made fully invisible here. */
+	      screen but should never show up in a printed/exported PDF, so
+	      it's made fully invisible here. */
 		#titlepage input::placeholder {
 			opacity: 0;
 		}
@@ -600,6 +633,12 @@
 			font-weight: bold;
 			scroll-margin-top: calc(4vh + 160px);
 		}
+		#ed .urdu {
+			break-inside: avoid;
+			page-break-inside: avoid;
+			/* Keep Gulzar glyphs inside their line box at page boundaries. */
+			line-height: 2.9em;
+		}
 		#ed .character {
 			margin-left: 22ch;
 		}
@@ -611,6 +650,17 @@
 			margin-left: 16ch;
 			max-width: 20ch;
 		}
+		#ed .character.urdu {
+			margin-left: 3in;
+			margin-bottom: 0.18in;
+		}
+		#ed .dialogue.urdu {
+			margin-left: 0.2in;
+		}
+		#ed .dialogue.paren.urdu {
+			margin-left: 1.6in;
+			max-width: 2in;
+		}
 		#ed .transition {
 			text-align: right;
 		}
@@ -620,8 +670,8 @@
 		}
 
 		/* The screenplay body no longer needs to stay narrow and
-       centered for print — it can use the full printable page width
-       (the @page rule below supplies the margins instead). */
+	      centered for print — it can use the full printable page width
+	      (the @page rule below supplies the margins instead). */
 		#ed {
 			max-width: none;
 			padding: 0 0.5in 1in;
@@ -780,6 +830,15 @@
 	// The five kinds of screenplay line, in the order Tab cycles through
 	// them.
 	const TYPES = ["scene", "action", "character", "dialogue", "transition"]; // Tab cycle
+	// Urdu shares the Arabic script, so its first letter determines direction.
+	const LETTER = /\p{L}/u,
+		ARABIC_SCRIPT = /\p{Script=Arabic}/u;
+	const isUrduText = (text) => {
+		for (const character of text) {
+			if (LETTER.test(character)) return ARABIC_SCRIPT.test(character);
+		}
+		return false;
+	};
 
 	// When Enter is pressed at the end of a line, this table says what
 	// type the new, empty line below it should start as. For example,
@@ -901,16 +960,15 @@
 			if (p.length === 1 && /TO:$/.test(f) && CAPS(f))
 				return add("transition", s);
 
-			// A paragraph of more than one line, whose first line is in all
-			// capitals (or starts with "@", which forces this rule even for
-			// a name containing lowercase letters), is read as a character
-			// cue: the first line is the character's name, and every line
-			// after it is their dialogue.
-			if (
-				p.length > 1 &&
-				(f[0] === "@" || CAPS(f.replace(/\(.*$/, "").trim()))
-			) {
+			// A leading "@" explicitly marks a character cue, including a
+			// cue with no dialogue yet. Otherwise, a multi-line paragraph
+			// whose first line is all capitals follows the usual convention.
+			if (f[0] === "@") {
 				add("character", f.replace(/^@/, ""));
+				return p.slice(1).forEach((l) => add("dialogue", l));
+			}
+			if (p.length > 1 && CAPS(f.replace(/\(.*$/, "").trim())) {
+				add("character", f);
 				return p.slice(1).forEach((l) => add("dialogue", l));
 			}
 
@@ -988,8 +1046,10 @@
 			if (t === "scene") {
 				s = s.toUpperCase();
 				if (!SCENE.test(s)) s = "." + s;
-			} else if (t === "character") s = s.toUpperCase();
-			else if (t === "transition") {
+			} else if (t === "character") {
+				s = s.toUpperCase();
+				if (ARABIC_SCRIPT.test(s)) s = "@" + s;
+			} else if (t === "transition") {
 				s = s.toUpperCase();
 				if (!/TO:$/.test(s)) s = ">" + s;
 			} else if (
@@ -1035,10 +1095,18 @@
 	// (like "(whispering)") rather than ordinary dialogue.
 	const sty = (b) => {
 		const t = b.dataset.t;
-		b.className =
+		const isUrdu = isUrduText(b.textContent);
+		b.className = [
 			t === "dialogue" && /^\s*\(/.test(b.textContent)
 				? "dialogue paren"
-				: t;
+				: t,
+			isUrdu ? "urdu" : "",
+		]
+			.filter(Boolean)
+			.join(" ");
+		b.dir = isUrdu ? "rtl" : "ltr";
+		if (isUrdu) b.lang = "ur";
+		else b.removeAttribute("lang");
 	};
 
 	// Create one new line element of a given type, optionally with some
@@ -1151,13 +1219,19 @@
 			"pointer-events:none",
 		].join(";");
 		for (const line of measuredEd.children) {
-			if (line.dataset.t === "character") line.style.marginLeft = "22ch";
+			const isUrdu = line.classList.contains("urdu");
+			if (line.dataset.t === "character")
+				line.style.marginLeft = isUrdu ? "2.2in" : "22ch";
 			if (line.dataset.t === "dialogue") {
-				line.style.marginLeft = line.classList.contains("paren")
-					? "16ch"
-					: "10ch";
-				if (line.classList.contains("paren"))
-					line.style.maxWidth = "20ch";
+				const isParen = line.classList.contains("paren");
+				line.style.marginLeft = isUrdu
+					? isParen
+						? "1.6in"
+						: "1in"
+					: isParen
+						? "16ch"
+						: "10ch";
+				if (isParen) line.style.maxWidth = isUrdu ? "2in" : "20ch";
 			}
 		}
 
@@ -1181,6 +1255,7 @@
 		clearTimeout(pageCountTimer);
 		pageCountTimer = setTimeout(updatePageCount, 150);
 	};
+	document.fonts.addEventListener("loadingdone", schedulePageCount);
 	const refreshSceneIndex = () => {
 		const scenes = Array.from(ed.children).filter(
 			(line) => line.dataset.t === "scene" && line.textContent.trim(),
