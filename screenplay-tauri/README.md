@@ -81,16 +81,22 @@ actually send to someone else to install the app on their own PC.
 
 ## Current behavior and future work
 
+- **Wiki Tabs.** Wiki under Index switches from the screenplay editor to
+  named, plain-text Tabs; enter a unique name in the New Tab field and
+  press Enter to create one. Script returns to screenplay editing. Wiki
+  data is stored in a ScreenRite-marked Fountain boneyard section at the
+  end of the same file and restored when imported. Browser drafts also
+  keep the Wiki Tabs locally.
 - **Native file handling.** New opens a native Save As dialog and
   creates an empty `.fountain` file; that file becomes the active save
   target. Export > Fountain also opens a native Save As dialog, while
   Import opens a native picker and makes the selected file active.
-  Edits autosave to the active file when enabled, and Ctrl+S saves it
-  immediately without a dialog. With no active file, Ctrl+S saves the
-  local draft; use New or Export to choose a file. The autosave toggle
-  controls both local draft and file autosaving, and its setting is
-  remembered between launches. Browser imports use the browser picker
-  and do not provide a disk path.
+  Screenplay and Wiki edits autosave to the active file when enabled,
+  and Ctrl+S saves it immediately without a dialog. With no active file,
+  Ctrl+S saves the local draft; use New or Export to choose a file. The
+  autosave toggle controls both local draft and file autosaving, and its
+  setting is remembered between launches. Browser imports use the
+  browser picker and do not provide a disk path.
 - **A frameless window.** It currently keeps the plain Windows title
   bar (just the title, minimize/maximize/close — no menu, no toolbar).
   Removing that too, so the page's own black-on-white design goes all
