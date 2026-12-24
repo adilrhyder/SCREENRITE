@@ -177,10 +177,27 @@
 		cursor: pointer;
 		opacity: 0.5;
 	}
+	#referenceToggle {
+		pointer-events: auto;
+		display: block;
+		background: transparent;
+		border: 0;
+		padding: 0.3em 0.3em 0.3em 0;
+		color: inherit;
+		font: inherit;
+		font-size: 11pt;
+		text-align: left;
+		line-height: 1;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+		opacity: 0.5;
+	}
 	#autosaveToggle:hover,
 	#typingFeedbackToggle:hover,
 	#indexToggle:hover,
-	#modeToggle:hover {
+	#modeToggle:hover,
+	#referenceToggle:hover {
 		opacity: 1;
 	}
 	#pageCount {
@@ -216,6 +233,9 @@
 			monospace;
 	}
 	body.wiki-mode #ed {
+		display: none;
+	}
+	body.wiki-mode #referenceToggle {
 		display: none;
 	}
 	body.wiki-mode #wikiView {
@@ -303,10 +323,34 @@
 		grid-column: 1 / -1;
 		justify-self: center;
 	}
-	#wikiEditor {
+	#wikiBlocks {
+		display: flex;
+		flex-direction: column;
+		gap: 1.2em;
+	}
+	.wikiBlock {
+		scroll-margin-top: 2rem;
+	}
+	.wikiBlock.target {
+		outline: 1px solid #888;
+		outline-offset: 0.5em;
+	}
+	.wikiBlockHeader {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1em;
+		margin-bottom: 0.3em;
+	}
+	.wikiBlockReference {
+		font-size: 9pt;
+		opacity: 0.6;
+		user-select: text;
+	}
+	.wikiBlock textarea {
 		box-sizing: border-box;
 		width: 100%;
-		min-height: 55vh;
+		min-height: 3.9em;
 		resize: vertical;
 		border: 0;
 		outline: 0;
@@ -317,11 +361,31 @@
 		line-height: inherit;
 		white-space: pre-wrap;
 	}
+	.wikiBlockDelete,
+	#addWikiElement {
+		background: transparent;
+		border: 0;
+		padding: 0.25em 0.35em;
+		color: inherit;
+		font: inherit;
+		font-size: 9pt;
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	.wikiBlockDelete:hover,
+	#addWikiElement:hover,
+	#addWikiElement:focus-visible {
+		opacity: 1;
+	}
+	#addWikiElement {
+		display: block;
+		margin: 1em auto 0;
+	}
 	#wikiEmpty {
 		opacity: 0.5;
 	}
 	#wikiEmpty[hidden],
-	#wikiEditor[hidden] {
+	#addWikiElement[hidden] {
 		display: none;
 	}
 	#sceneIndex {
@@ -492,6 +556,13 @@
 	}
 	#ed .transition {
 		text-align: right;
+	}
+	#ed .wikiReference {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-style: dotted;
+		text-underline-offset: 0.12em;
+		cursor: pointer;
 	}
 
 	/* Every line normally gets a gap above it (see "#ed div" above),
@@ -882,6 +953,7 @@
 			Index
 		</button>
 		<button id="modeToggle" type="button">Wiki</button>
+		<button id="referenceToggle" type="button">Reference</button>
 		<nav id="sceneIndex" aria-label="Scene index" hidden></nav>
 	</div>
 </div>
@@ -900,12 +972,8 @@
 <div id="ed" spellcheck="false"></div>
 <main id="wikiView" aria-label="Wiki">
 	<div id="wikiEmpty">No Tabs yet. Create one to start your Wiki.</div>
-	<textarea
-		id="wikiEditor"
-		aria-label="Wiki tab text"
-		spellcheck="false"
-		hidden
-	></textarea>
+	<div id="wikiBlocks"></div>
+	<button id="addWikiElement" type="button" hidden>Add Element</button>
 </main>
 
 <!-- The bar fixed to the top of the screen: New/Import/Export buttons and
@@ -1004,7 +1072,9 @@
 	const ed = document.getElementById("ed"),
 		KEY = "screenplay";
 	let wikiTabs = [],
-		activeWikiTab = "";
+		activeWikiTab = "",
+		wikiReferences = [],
+		unresolvedWikiReferences = [];
 
 	// The five kinds of screenplay line, in the order Tab cycles through
 	// them.
@@ -1201,17 +1271,38 @@
 
 	/* ---------- optional ScreenRite Wiki data at the end of a Fountain file ---------- */
 	const WIKI_SECTION =
-		/(?:\r?\n){0,2}\/\* SCREENRITE-WIKI v1\r?\n([A-Za-z0-9+/=]+)\r?\nSCREENRITE-WIKI \*\/[ \t\r\n]*$/;
+		/(?:\r?\n){0,2}\/\* SCREENRITE-WIKI v[12]\r?\n([A-Za-z0-9+/=]+)\r?\nSCREENRITE-WIKI \*\/[ \t\r\n]*$/;
+	const createWikiId = () =>
+		window.crypto && typeof window.crypto.randomUUID === "function"
+			? window.crypto.randomUUID()
+			: `wiki-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+	const splitWikiTextBlocks = (text) => {
+		const normalized = text.replace(/\r\n?/g, "\n"),
+			separator = /\n[ \t]*\n+/g,
+			blocks = [];
+		let start = 0,
+			match;
+		while ((match = separator.exec(normalized))) {
+			const block = normalized.slice(start, match.index);
+			if (block.trim())
+				blocks.push({ text: block, start, end: match.index });
+			start = separator.lastIndex;
+		}
+		const last = normalized.slice(start);
+		if (last.trim())
+			blocks.push({ text: last, start, end: normalized.length });
+		return blocks;
+	};
+	const splitWikiText = (text) =>
+		splitWikiTextBlocks(text).map((block) => block.text);
 	const validateWikiTabs = (tabs) => {
 		if (!Array.isArray(tabs))
 			throw new Error("The Wiki section must contain a list of Tabs.");
-		const names = new Set();
+		const names = new Set(),
+			ids = new Set(),
+			blockIds = new Set();
 		return tabs.map((tab) => {
-			if (
-				!tab ||
-				typeof tab.name !== "string" ||
-				typeof tab.text !== "string"
-			)
+			if (!tab || typeof tab.name !== "string")
 				throw new Error("A Wiki Tab has invalid data.");
 			const name = tab.name.trim();
 			const key = name.toLowerCase();
@@ -1219,25 +1310,149 @@
 			if (names.has(key))
 				throw new Error("Wiki Tab names must be unique.");
 			names.add(key);
-			return { name, text: tab.text };
+			if (tab.id !== undefined && (typeof tab.id !== "string" || !tab.id))
+				throw new Error("A Wiki Tab ID is invalid.");
+			const id = tab.id || createWikiId();
+			if (ids.has(id)) throw new Error("Wiki Tab IDs must be unique.");
+			ids.add(id);
+			let blocks;
+			if (Array.isArray(tab.blocks)) {
+				const indices = new Set();
+				blocks = tab.blocks.map((block, blockPosition) => {
+					if (!block || typeof block.text !== "string")
+						throw new Error("A Wiki element has invalid data.");
+					if (
+						block.id !== undefined &&
+						(typeof block.id !== "string" || !block.id)
+					)
+						throw new Error("A Wiki element ID is invalid.");
+					if (
+						block.index !== undefined &&
+						(!Number.isInteger(block.index) || block.index < 1)
+					)
+						throw new Error("A Wiki element number is invalid.");
+					const id = block.id || createWikiId();
+					const index =
+						block.index !== undefined
+							? block.index
+							: blockPosition + 1;
+					if (index < 1 || indices.has(index))
+						throw new Error(
+							"Wiki element numbers must be unique per Tab.",
+						);
+					if (blockIds.has(id))
+						throw new Error("Wiki element IDs must be unique.");
+					indices.add(index);
+					blockIds.add(id);
+					return { id, index, text: block.text };
+				});
+			} else if (typeof tab.text === "string") {
+				blocks = splitWikiText(tab.text).map((text, index) => {
+					const block = {
+						id: createWikiId(),
+						index: index + 1,
+						text,
+					};
+					blockIds.add(block.id);
+					return block;
+				});
+			} else {
+				throw new Error("A Wiki Tab has invalid data.");
+			}
+			return { id, name, blocks };
 		});
+	};
+	const validateWikiReferences = (references, tabs) => {
+		if (!Array.isArray(references))
+			throw new Error("The screenplay references are invalid.");
+		const validated = references.map((reference) => {
+			const tab =
+				reference && tabs.find((item) => item.id === reference.tabId);
+			const indexedBlock =
+				reference &&
+				tab &&
+				tab.blocks.find(
+					(block) => block.index === reference.elementIndex,
+				);
+			const blockId =
+				reference && typeof reference.blockId === "string"
+					? reference.blockId
+					: indexedBlock && indexedBlock.id;
+			if (
+				!reference ||
+				!Number.isInteger(reference.line) ||
+				reference.line < 0 ||
+				!Number.isInteger(reference.start) ||
+				reference.start < 0 ||
+				!Number.isInteger(reference.end) ||
+				reference.end <= reference.start ||
+				typeof reference.tabId !== "string" ||
+				typeof blockId !== "string" ||
+				typeof reference.text !== "string" ||
+				!reference.text ||
+				reference.end - reference.start !== reference.text.length
+			)
+				throw new Error("A screenplay reference has invalid data.");
+			if (
+				!tab ||
+				!tab.blocks.some((block) => block.id === blockId)
+			)
+				throw new Error("A screenplay reference points to a missing Wiki element.");
+			return {
+				line: reference.line,
+				start: reference.start,
+				end: reference.end,
+				tabId: reference.tabId,
+				blockId,
+				text: reference.text,
+			};
+		});
+		const ordered = [...validated].sort(
+			(a, b) => a.line - b.line || a.start - b.start,
+		);
+		for (let index = 1; index < ordered.length; index++) {
+			const previous = ordered[index - 1],
+				current = ordered[index];
+			if (
+				current.line === previous.line &&
+				current.start < previous.end
+			)
+				throw new Error("Screenplay references cannot overlap.");
+		}
+		return validated;
+	};
+	const validateWikiData = (data) => {
+		const legacyTabs = Array.isArray(data);
+		if (!legacyTabs && (!data || typeof data !== "object"))
+			throw new Error("The Wiki data is invalid.");
+		const tabs = validateWikiTabs(legacyTabs ? data : data.tabs);
+		const references = validateWikiReferences(
+			legacyTabs || data.references === undefined ? [] : data.references,
+			tabs,
+		);
+		return { tabs, references };
 	};
 	const extractWikiSection = (text) => {
 		const match = WIKI_SECTION.exec(text);
-		if (!match) return { screenplay: text, tabs: [] };
+		if (!match) return { screenplay: text, tabs: [], references: [] };
 		const bytes = Uint8Array.from(atob(match[1]), (character) =>
 			character.charCodeAt(0),
 		);
-		const tabs = validateWikiTabs(
+		const wiki = validateWikiData(
 			JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)),
 		);
 		return {
 			screenplay: text.slice(0, match.index),
-			tabs,
+			...wiki,
 		};
 	};
-	const encodeWikiTabs = () => {
-		const bytes = new TextEncoder().encode(JSON.stringify(wikiTabs));
+	const encodeWikiData = () => {
+		const bytes = new TextEncoder().encode(
+			JSON.stringify({
+				tabs: wikiTabs,
+				references: getWikiReferences(),
+			}),
+		);
 		let binary = "";
 		for (const byte of bytes) binary += String.fromCharCode(byte);
 		return btoa(binary);
@@ -1364,8 +1579,9 @@
 	// control exactly where the cursor sits inside editable content.
 	const caret = (b, o) => {
 		const r = document.createRange(),
-			n = b.firstChild;
-		n && n.nodeType === 3 ? r.setStart(n, o) : r.setStart(b, 0);
+			point = textPointAt(b, o);
+		if (point) r.setStart(point.node, point.offset);
+		else r.setStart(b, 0);
 		r.collapse(true);
 		const s = getSelection();
 		s.removeAllRanges();
@@ -1424,12 +1640,14 @@
 		indexToggle = document.getElementById("indexToggle"),
 		sceneIndex = document.getElementById("sceneIndex"),
 		modeToggle = document.getElementById("modeToggle"),
+		referenceToggle = document.getElementById("referenceToggle"),
 		wikiHeader = document.getElementById("wikiHeader"),
 		wikiTabsEl = document.getElementById("wikiTabs"),
 		wikiEmpty = document.getElementById("wikiEmpty"),
 		renameWikiTabButton = document.getElementById("renameWikiTab"),
 		deleteWikiTabButton = document.getElementById("deleteWikiTab"),
-		wikiEditor = document.getElementById("wikiEditor");
+		wikiBlocksEl = document.getElementById("wikiBlocks"),
+		addWikiElementButton = document.getElementById("addWikiElement");
 	// Match US Letter with the existing one-inch @page margins.
 	const PRINT_PAGE_WIDTH = 8.5 * 96,
 		PRINTABLE_PAGE_HEIGHT = 9 * 96,
@@ -1544,8 +1762,160 @@
 		indexToggle.setAttribute("aria-expanded", String(!sceneIndex.hidden));
 	});
 	const currentWikiTab = () =>
-		wikiTabs.find((tab) => tab.name === activeWikiTab) || null;
+		wikiTabs.find((tab) => tab.id === activeWikiTab) || null;
 	const newWikiTabInput = document.getElementById("newWikiTab");
+	const getScriptLines = () =>
+		Array.from(ed.children).filter((line) => line.textContent.trim());
+	const collectScriptReferences = () =>
+		getScriptLines().flatMap((line, lineIndex) =>
+			Array.from(line.querySelectorAll("a.wikiReference")).map((link) => {
+				const prefix = document.createRange();
+				prefix.selectNodeContents(line);
+				prefix.setEndBefore(link);
+				const start = prefix.toString().length;
+				return {
+					line: lineIndex,
+					start,
+					end: start + link.textContent.length,
+					tabId: link.dataset.tabId,
+					blockId: link.dataset.blockId,
+					text: link.textContent,
+				};
+			}),
+		);
+	const getWikiReferences = () => [
+		...collectScriptReferences(),
+		...unresolvedWikiReferences,
+	];
+	const removeWikiReferenceMarks = (tabId, blockId) => {
+		for (const link of ed.querySelectorAll("a.wikiReference")) {
+			if (
+				link.dataset.tabId === tabId &&
+				(blockId === undefined || link.dataset.blockId === blockId)
+			)
+				link.replaceWith(document.createTextNode(link.textContent));
+		}
+	};
+	const refreshReferenceTitles = () => {
+		for (const link of ed.querySelectorAll("a.wikiReference")) {
+			const tab = wikiTabs.find((item) => item.id === link.dataset.tabId);
+			const block =
+				tab &&
+				tab.blocks.find((item) => item.id === link.dataset.blockId);
+			if (tab && block) link.title = `Open ${tab.name}:${block.index}`;
+		}
+	};
+	const textPointAt = (root, offset) => {
+		const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+		let remaining = offset,
+			node;
+		while ((node = walker.nextNode())) {
+			if (remaining <= node.textContent.length)
+				return { node, offset: remaining };
+			remaining -= node.textContent.length;
+		}
+		return null;
+	};
+	const lineTextOffset = (line, node, offset) => {
+		const prefix = document.createRange();
+		prefix.selectNodeContents(line);
+		prefix.setEnd(node, offset);
+		return prefix.toString().length;
+	};
+	const collectLineReferenceMarks = (line) =>
+		Array.from(line.querySelectorAll("a.wikiReference")).map((link) => {
+			const prefix = document.createRange();
+			prefix.selectNodeContents(line);
+			prefix.setEndBefore(link);
+			const start = prefix.toString().length;
+			return {
+				start,
+				end: start + link.textContent.length,
+				tabId: link.dataset.tabId,
+				blockId: link.dataset.blockId,
+				text: link.textContent,
+			};
+		});
+	const restoreLineReferenceMarks = (line, references) => {
+		const lineIndex = getScriptLines().indexOf(line);
+		for (const reference of [...references].sort(
+			(a, b) => b.start - a.start,
+		)) {
+			if (
+				line.textContent.slice(reference.start, reference.end) !==
+				reference.text
+			) {
+				unresolvedWikiReferences.push({ ...reference, line: lineIndex });
+				continue;
+			}
+			const start = textPointAt(line, reference.start),
+				end = textPointAt(line, reference.end);
+			if (!start || !end) {
+				unresolvedWikiReferences.push({ ...reference, line: lineIndex });
+				continue;
+			}
+			const targetTab = wikiTabs.find(
+				(tab) => tab.id === reference.tabId,
+			);
+			const targetBlock =
+				targetTab &&
+				targetTab.blocks.find((block) => block.id === reference.blockId);
+			if (!targetTab || !targetBlock) continue;
+			const range = document.createRange();
+			range.setStart(start.node, start.offset);
+			range.setEnd(end.node, end.offset);
+			const link = document.createElement("a");
+			link.href = "#";
+			link.className = "wikiReference";
+			link.dataset.tabId = reference.tabId;
+			link.dataset.blockId = reference.blockId;
+			link.title = `Open ${targetTab.name}:${targetBlock.index}`;
+			range.surroundContents(link);
+		}
+	};
+	const applyScriptReferences = (references) => {
+		unresolvedWikiReferences = [];
+		const lines = getScriptLines();
+		const ordered = [...references].sort(
+			(a, b) => b.line - a.line || b.start - a.start,
+		);
+		for (const reference of ordered) {
+			const line = lines[reference.line];
+			if (
+				!line ||
+				line.textContent.slice(reference.start, reference.end) !==
+					reference.text
+			) {
+				unresolvedWikiReferences.push(reference);
+				continue;
+			}
+			const start = textPointAt(line, reference.start),
+				end = textPointAt(line, reference.end);
+			if (!start || !end) {
+				unresolvedWikiReferences.push(reference);
+				continue;
+			}
+			const range = document.createRange();
+			range.setStart(start.node, start.offset);
+			range.setEnd(end.node, end.offset);
+			const link = document.createElement("a");
+			link.href = "#";
+			link.className = "wikiReference";
+			link.dataset.tabId = reference.tabId;
+			link.dataset.blockId = reference.blockId;
+			link.textContent = reference.text;
+			const tab = wikiTabs.find((item) => item.id === reference.tabId);
+			const block =
+				tab && tab.blocks.find((item) => item.id === reference.blockId);
+			if (!tab || !block) {
+				unresolvedWikiReferences.push(reference);
+				continue;
+			}
+			link.title = `Open ${tab.name}:${block.index}`;
+			range.surroundContents(link);
+		}
+		return unresolvedWikiReferences.length;
+	};
 	const updateWikiHeaderSpace = () => {
 		const bottom = wikiHeader.getBoundingClientRect().bottom;
 		const space = Math.max(180, Math.ceil(bottom + 10));
@@ -1555,9 +1925,126 @@
 		);
 	};
 	new ResizeObserver(updateWikiHeaderSpace).observe(wikiHeader);
+	const renderWikiBlocks = () => {
+		const tab = currentWikiTab();
+		wikiBlocksEl.replaceChildren();
+		if (!tab) {
+			wikiEmpty.textContent = "Create a Tab to start your Wiki.";
+			wikiEmpty.hidden = false;
+			addWikiElementButton.hidden = true;
+			return;
+		}
+		wikiEmpty.textContent = "No elements yet. Add one to start this Tab.";
+		wikiEmpty.hidden = tab.blocks.length > 0;
+		addWikiElementButton.hidden = false;
+		for (const block of tab.blocks) {
+			const element = document.createElement("section");
+			element.className = "wikiBlock";
+			element.dataset.tabId = tab.id;
+			element.dataset.blockId = block.id;
+			element.dataset.elementIndex = String(block.index);
+
+			const header = document.createElement("div");
+			header.className = "wikiBlockHeader";
+			const reference = document.createElement("span");
+			reference.className = "wikiBlockReference";
+			reference.textContent = `${tab.name}:${block.index}`;
+			const deleteButton = document.createElement("button");
+			deleteButton.type = "button";
+			deleteButton.className = "wikiBlockDelete";
+			deleteButton.textContent = "Delete Element";
+			deleteButton.addEventListener("click", () => {
+				const links = getWikiReferences().filter(
+					(item) =>
+						item.tabId === tab.id &&
+						item.blockId === block.id,
+				);
+				if (
+					links.length &&
+					!confirm(
+						`Delete ${tab.name}:${block.index} and remove its ${links.length} screenplay reference${links.length === 1 ? "" : "s"}?`,
+					)
+				)
+					return;
+				removeWikiReferenceMarks(tab.id, block.id);
+				unresolvedWikiReferences = unresolvedWikiReferences.filter(
+					(item) =>
+						item.tabId !== tab.id ||
+						item.blockId !== block.id,
+				);
+				wikiReferences = collectScriptReferences();
+				tab.blocks = tab.blocks.filter(
+					(item) => item.id !== block.id,
+				);
+				tab.blocks.forEach((item, index) => (item.index = index + 1));
+				refreshReferenceTitles();
+				renderWikiBlocks();
+				save();
+			});
+			header.append(reference, deleteButton);
+
+			const editor = document.createElement("textarea");
+			editor.rows = 3;
+			editor.value = block.text;
+			editor.spellcheck = false;
+			editor.setAttribute(
+				"aria-label",
+				`Wiki element ${tab.name}:${block.index}`,
+			);
+			editor.addEventListener("input", () => {
+				const parts = splitWikiTextBlocks(editor.value);
+				if (parts.length > 1) {
+					const position = tab.blocks.indexOf(block);
+					let nextIndex =
+						tab.blocks.reduce(
+							(maximum, item) => Math.max(maximum, item.index),
+							0,
+						) + 1;
+					const newBlocks = parts.slice(1).map((part) => ({
+						id: createWikiId(),
+						index: nextIndex++,
+						text: part.text,
+					}));
+					block.text = parts[0].text;
+					tab.blocks.splice(position + 1, 0, ...newBlocks);
+					tab.blocks.forEach((item, index) => (item.index = index + 1));
+					refreshReferenceTitles();
+					const caretOffset = editor.selectionStart;
+					const partIndex = Math.max(
+						0,
+						parts.findIndex(
+							(part) =>
+								caretOffset >= part.start &&
+								caretOffset <= part.end,
+						),
+					);
+					const selectedBlock =
+						partIndex === 0 ? block : newBlocks[partIndex - 1];
+					const selectedPart = parts[partIndex];
+					renderWikiBlocks();
+					const nextEditor = wikiBlocksEl.querySelector(
+						`[data-block-id="${selectedBlock.id}"] textarea`,
+					);
+					if (nextEditor) {
+						nextEditor.focus();
+						const offset = Math.min(
+							selectedPart.text.length,
+							Math.max(0, caretOffset - selectedPart.start),
+						);
+						nextEditor.setSelectionRange(offset, offset);
+					}
+				} else {
+					block.text = editor.value;
+				}
+				save();
+			});
+			element.append(header, editor);
+			wikiBlocksEl.append(element);
+		}
+	};
 	const renderWikiTabs = () => {
-		if (!wikiTabs.some((tab) => tab.name === activeWikiTab))
-			activeWikiTab = wikiTabs[0] ? wikiTabs[0].name : "";
+		if (!wikiTabs.some((tab) => tab.id === activeWikiTab))
+			activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
 		wikiTabsEl.replaceChildren(
 			...wikiTabs.map((tab) => {
 				const button = document.createElement("button");
@@ -1566,41 +2053,40 @@
 				button.textContent = tab.name;
 				button.setAttribute(
 					"aria-selected",
-					String(tab.name === activeWikiTab),
+					String(tab.id === activeWikiTab),
 				);
 				button.addEventListener("click", () => {
-					activeWikiTab = tab.name;
+					activeWikiTab = tab.id;
 					renderWikiTabs();
 				});
 				return button;
 			}),
 		);
 		const tab = currentWikiTab();
-		wikiEmpty.hidden = Boolean(tab);
 		renameWikiTabButton.hidden = !tab;
 		deleteWikiTabButton.hidden = !tab;
-		wikiEditor.hidden = !tab;
-		wikiEditor.value = tab ? tab.text : "";
-		wikiEditor.setAttribute(
-			"aria-label",
-			tab ? `${tab.name} Tab text` : "Wiki tab text",
-		);
+		renderWikiBlocks();
+		refreshReferenceTitles();
 	};
-	const wikiTabNameExists = (name, except = "") =>
+	const wikiTabNameExists = (name, exceptId = "") =>
 		wikiTabs.some(
 			(tab) =>
-				tab.name !== except &&
+				tab.id !== exceptId &&
 				tab.name.toLowerCase() === name.toLowerCase(),
 		);
-	const modeToggleWiki = () => {
-		const enabled = !document.body.classList.contains("wiki-mode");
+	const setWikiMode = (enabled) => {
 		document.body.classList.toggle("wiki-mode", enabled);
 		modeToggle.textContent = enabled ? "Script" : "Wiki";
 		sceneIndex.hidden = true;
 		indexToggle.setAttribute("aria-expanded", "false");
-		if (enabled && currentWikiTab()) wikiEditor.focus();
+		if (enabled) {
+			const editor = wikiBlocksEl.querySelector("textarea");
+			if (editor) editor.focus();
+		}
 	};
-	modeToggle.addEventListener("click", modeToggleWiki);
+	modeToggle.addEventListener("click", () =>
+		setWikiMode(!document.body.classList.contains("wiki-mode")),
+	);
 	newWikiTabInput.addEventListener("keydown", (event) => {
 		if (event.key !== "Enter" || event.isComposing) return;
 		event.preventDefault();
@@ -1613,12 +2099,29 @@
 			setSaveStatus("A Tab with that name already exists");
 			return;
 		}
-		wikiTabs.push({ name, text: "" });
-		activeWikiTab = name;
+		const tab = { id: createWikiId(), name, blocks: [] };
+		wikiTabs.push(tab);
+		activeWikiTab = tab.id;
 		newWikiTabInput.value = "";
 		renderWikiTabs();
 		save();
-		wikiEditor.focus();
+	});
+	addWikiElementButton.addEventListener("click", () => {
+		const tab = currentWikiTab();
+		if (!tab) return;
+		const index =
+			tab.blocks.reduce(
+				(maximum, block) => Math.max(maximum, block.index),
+				0,
+			) + 1;
+		const block = { id: createWikiId(), index, text: "" };
+		tab.blocks.push(block);
+		renderWikiBlocks();
+		save();
+		const editor = wikiBlocksEl.querySelector(
+			`[data-block-id="${block.id}"] textarea`,
+		);
+		if (editor) editor.focus();
 	});
 	document.getElementById("renameWikiTab").addEventListener("click", () => {
 		const tab = currentWikiTab();
@@ -1630,28 +2133,148 @@
 			setSaveStatus("Tab names cannot be empty");
 			return;
 		}
-		if (wikiTabNameExists(name, tab.name)) {
+		if (wikiTabNameExists(name, tab.id)) {
 			setSaveStatus("A Tab with that name already exists");
 			return;
 		}
 		tab.name = name;
-		activeWikiTab = name;
 		renderWikiTabs();
 		save();
 	});
 	document.getElementById("deleteWikiTab").addEventListener("click", () => {
 		const tab = currentWikiTab();
 		if (!tab || !confirm(`Delete the "${tab.name}" Tab?`)) return;
+		removeWikiReferenceMarks(tab.id);
+		unresolvedWikiReferences = unresolvedWikiReferences.filter(
+			(item) => item.tabId !== tab.id,
+		);
+		wikiReferences = collectScriptReferences();
 		wikiTabs = wikiTabs.filter((item) => item !== tab);
-		activeWikiTab = wikiTabs[0] ? wikiTabs[0].name : "";
+		activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
 		renderWikiTabs();
 		save();
 	});
-	wikiEditor.addEventListener("input", () => {
-		const tab = currentWikiTab();
-		if (!tab) return;
-		tab.text = wikiEditor.value;
+	let referenceSelection = null;
+	referenceToggle.addEventListener("mousedown", (event) => {
+		event.preventDefault();
+		const selection = getSelection();
+		referenceSelection =
+			selection && !selection.isCollapsed
+				? selection.getRangeAt(0).cloneRange()
+				: null;
+	});
+	const editorLineFor = (node) => {
+		let line =
+			node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+		while (line && line.parentNode !== ed) line = line.parentElement;
+		return line && line.parentNode === ed ? line : null;
+	};
+	const referenceFromInput = (value) => {
+		const separator = value.lastIndexOf(":");
+		if (separator <= 0) return null;
+		const tabName = value.slice(0, separator).trim();
+		const elementIndex = Number(value.slice(separator + 1).trim());
+		if (!tabName || !Number.isInteger(elementIndex) || elementIndex < 1)
+			return null;
+		const tab = wikiTabs.find(
+			(item) => item.name.toLowerCase() === tabName.toLowerCase(),
+		);
+		const block =
+			tab && tab.blocks.find((item) => item.index === elementIndex);
+		return block && block.text.trim() ? { tab, block } : null;
+	};
+	referenceToggle.addEventListener("click", () => {
+		const selection = getSelection();
+		const range =
+			referenceSelection ||
+			(selection && !selection.isCollapsed
+				? selection.getRangeAt(0).cloneRange()
+				: null);
+		referenceSelection = null;
+		if (
+			!range ||
+			!ed.contains(range.startContainer) ||
+			!ed.contains(range.endContainer)
+		) {
+			setSaveStatus("Select screenplay text before creating a reference");
+			return;
+		}
+		const startLine = editorLineFor(range.startContainer),
+			endLine = editorLineFor(range.endContainer);
+		if (!startLine || startLine !== endLine) {
+			setSaveStatus("Select text within one screenplay element");
+			return;
+		}
+		const selectedText = range.toString();
+		if (!selectedText.trim()) {
+			setSaveStatus("Select non-empty screenplay text");
+			return;
+		}
+		if (
+			Array.from(ed.querySelectorAll("a.wikiReference")).some((link) =>
+				range.intersectsNode(link),
+			)
+		) {
+			setSaveStatus("The selection already contains a Wiki reference");
+			return;
+		}
+		const enteredReference = prompt(
+			"Enter a Wiki reference (TabName:Index):",
+			"",
+		);
+		if (enteredReference === null) return;
+		const target = referenceFromInput(enteredReference.trim());
+		if (!target) {
+			setSaveStatus("Wiki element not found; use TabName:Index");
+			return;
+		}
+		const link = document.createElement("a");
+		link.href = "#";
+		link.className = "wikiReference";
+		link.dataset.tabId = target.tab.id;
+		link.dataset.blockId = target.block.id;
+		link.title = `Open ${target.tab.name}:${target.block.index}`;
+		try {
+			range.surroundContents(link);
+		} catch (error) {
+			console.error("Could not create the screenplay reference:", error);
+			setSaveStatus("Could not create the reference", String(error));
+			return;
+		}
 		save();
+	});
+	ed.addEventListener("click", (event) => {
+		const target =
+			event.target.nodeType === Node.ELEMENT_NODE
+				? event.target.closest("a.wikiReference")
+				: null;
+		if (!target) return;
+		event.preventDefault();
+		const tab = wikiTabs.find((item) => item.id === target.dataset.tabId);
+		const block =
+			tab &&
+			tab.blocks.find((item) => item.id === target.dataset.blockId);
+		if (!tab || !block) {
+			setSaveStatus("This Wiki reference no longer exists");
+			return;
+		}
+		activeWikiTab = tab.id;
+		renderWikiTabs();
+		setWikiMode(true);
+		requestAnimationFrame(() => {
+			const element = Array.from(wikiBlocksEl.children).find(
+				(item) =>
+					item.dataset.tabId === tab.id &&
+					item.dataset.blockId === block.id,
+			);
+			if (!element) {
+				setSaveStatus("Could not find the referenced Wiki element");
+				return;
+			}
+			element.classList.add("target");
+			element.scrollIntoView({ behavior: "smooth", block: "center" });
+			setTimeout(() => element.classList.remove("target"), 1800);
+		});
 	});
 	refreshSceneIndex();
 
@@ -1726,7 +2349,13 @@
 			localStorage.setItem(KEY, ser());
 			localStorage.setItem(KEY + ":title", titleEl.value);
 			localStorage.setItem(KEY + ":author", authorEl.value);
-			localStorage.setItem(KEY + ":wiki", JSON.stringify(wikiTabs));
+			localStorage.setItem(
+				KEY + ":wiki",
+				JSON.stringify({
+					tabs: wikiTabs,
+					references: getWikiReferences(),
+				}),
+			);
 			localStorageSaveError = "";
 			return true;
 		} catch (error) {
@@ -1840,6 +2469,32 @@
 			// and other input methods that use Enter to confirm a word while
 			// typing — Enter shouldn't be hijacked in the middle of that.
 			e.preventDefault();
+			const selectionRange = sel.getRangeAt(0);
+			const selectionStart = lineTextOffset(
+				b,
+				selectionRange.startContainer,
+				selectionRange.startOffset,
+			);
+			const selectionEnd = lineTextOffset(
+				b,
+				selectionRange.endContainer,
+				selectionRange.endOffset,
+			);
+			const lineReferences = collectLineReferenceMarks(b)
+				.map((reference) => {
+					if (selectionStart === selectionEnd) return reference;
+					if (reference.end <= selectionStart) return reference;
+					if (reference.start >= selectionEnd) {
+						const deletedLength = selectionEnd - selectionStart;
+						return {
+							...reference,
+							start: reference.start - deletedLength,
+							end: reference.end - deletedLength,
+						};
+					}
+					return null;
+				})
+				.filter(Boolean);
 			sel.deleteFromDocument(); // first, delete any currently-selected text
 
 			// Work out what's before and after the cursor on the current
@@ -1899,12 +2554,31 @@
 				// for the line it creates.
 				c.dataset.t = "action";
 				sty(c);
+				restoreLineReferenceMarks(c, lineReferences);
 				caret(c, 0);
 				updateBar();
 			} else {
 				const n = mk(type, rest);
 				c.after(n);
 				sty(n);
+				const headReferences = [],
+					restReferences = [];
+				for (const reference of lineReferences) {
+					if (reference.end <= o) headReferences.push(reference);
+					else if (reference.start >= o)
+						restReferences.push({
+							...reference,
+							start: reference.start - o,
+							end: reference.end - o,
+						});
+					else
+						unresolvedWikiReferences.push({
+							...reference,
+							line: getScriptLines().indexOf(c),
+						});
+				}
+				restoreLineReferenceMarks(c, headReferences);
+				restoreLineReferenceMarks(n, restReferences);
 				caret(n, 0);
 			}
 			save();
@@ -1926,9 +2600,18 @@
 				caret(b, 0);
 			} // the previous line was empty: just remove it
 			else {
+				const references = [
+					...collectLineReferenceMarks(p),
+					...collectLineReferenceMarks(b).map((reference) => ({
+						...reference,
+						start: reference.start + l,
+						end: reference.end + l,
+					})),
+				];
 				setText(p, p.textContent + b.textContent);
 				b.remove();
 				sty(p);
+				restoreLineReferenceMarks(p, references);
 				caret(p, l);
 			}
 			save();
@@ -1944,9 +2627,18 @@
 			e.preventDefault();
 			const n = b.nextElementSibling,
 				l = b.textContent.length;
+			const references = [
+				...collectLineReferenceMarks(b),
+				...collectLineReferenceMarks(n).map((reference) => ({
+					...reference,
+					start: reference.start + l,
+					end: reference.end + l,
+				})),
+			];
 			setText(b, b.textContent + n.textContent);
 			n.remove();
 			sty(b);
+			restoreLineReferenceMarks(b, references);
 			caret(b, l);
 			save();
 		}
@@ -2012,14 +2704,20 @@
 		timer = null;
 		saveRevision += 1;
 		wikiTabs = wiki.tabs;
-		activeWikiTab = wikiTabs[0] ? wikiTabs[0].name : "";
+		wikiReferences = wiki.references;
+		activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
 		renderWikiTabs();
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
 		render(parse(sp.body));
+		const unresolvedReferences = applyScriptReferences(wikiReferences);
 		caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 
-		if (!autosaveEnabled) {
+		if (unresolvedReferences) {
+			setSaveStatus(
+				"Some screenplay references no longer match the file",
+			);
+		} else if (!autosaveEnabled) {
 			setSaveStatus("Autosave off");
 		} else if (saveLocalDraft()) {
 			setSaveStatus(
@@ -2056,10 +2754,10 @@
 		if (title) head += "Title: " + title + "\n";
 		if (author) head += "Author: " + author + "\n";
 		let contents = (head ? head + "\n" : "") + ser();
-		if (wikiTabs.length) {
+		if (wikiTabs.length || getWikiReferences().length) {
 			const section =
-				"/* SCREENRITE-WIKI v1\n" +
-				encodeWikiTabs() +
+				"/* SCREENRITE-WIKI v2\n" +
+				encodeWikiData() +
 				"\nSCREENRITE-WIKI */";
 			contents += (contents ? "\n\n" : "") + section;
 		}
@@ -2178,6 +2876,8 @@
 			authorEl.value = "";
 			wikiTabs = [];
 			activeWikiTab = "";
+			wikiReferences = [];
+			unresolvedWikiReferences = [];
 			renderWikiTabs();
 			render([]);
 			caret(ed.lastElementChild, 0);
@@ -2281,14 +2981,17 @@
 	let saved = "",
 		savedTitle = "",
 		savedAuthor = "",
-		wikiDraftError = "";
+		wikiDraftError = "",
+		unresolvedDraftReferences = 0;
 	try {
 		saved = localStorage.getItem(KEY) || "";
 		savedTitle = localStorage.getItem(KEY + ":title") || "";
 		savedAuthor = localStorage.getItem(KEY + ":author") || "";
-		wikiTabs = validateWikiTabs(
+		const wikiData = validateWikiData(
 			JSON.parse(localStorage.getItem(KEY + ":wiki") || "[]"),
 		);
+		wikiTabs = wikiData.tabs;
+		wikiReferences = wikiData.references;
 	} catch (error) {
 		wikiDraftError = String(error);
 		console.error(
@@ -2312,13 +3015,16 @@
 
 	titleEl.value = savedTitle;
 	authorEl.value = savedAuthor;
-	activeWikiTab = wikiTabs[0] ? wikiTabs[0].name : "";
+	activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
 	renderWikiTabs();
 	render(parse(saved));
+	unresolvedDraftReferences = applyScriptReferences(wikiReferences);
 	ed.focus();
 	caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 	updateBar();
 	if (wikiDraftError) setSaveStatus("Wiki draft failed", wikiDraftError);
+	else if (unresolvedDraftReferences)
+		setSaveStatus("Some screenplay references do not match the local draft");
 	else if (autosaveEnabled) flush();
 	else setSaveStatus("Autosave off");
 </script>

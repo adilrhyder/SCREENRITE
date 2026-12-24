@@ -81,12 +81,16 @@ actually send to someone else to install the app on their own PC.
 
 ## Current behavior and future work
 
-- **Wiki Tabs.** Wiki under Index switches from the screenplay editor to
-  named, plain-text Tabs; enter a unique name in the New Tab field and
-  press Enter to create one. Script returns to screenplay editing. Wiki
-  data is stored in a ScreenRite-marked Fountain boneyard section at the
-  end of the same file and restored when imported. Browser drafts also
-  keep the Wiki Tabs locally.
+- **Wiki Tabs and references.** Wiki under Index switches from the
+  screenplay editor to named, plain-text Tabs; enter a unique name in the
+  New Tab field and press Enter to create one. Add elements to a Tab,
+  with blank lines splitting text into separate numbered elements. In
+  Script, select text within one screenplay element and choose Reference
+  to link it to a Wiki element using `TabName:Index`; click linked text
+  to open that element in Wiki. Wiki data and screenplay references are
+  stored in a ScreenRite-marked Fountain boneyard section at the end of
+  the same file and restored when imported. Browser drafts also keep
+  Wiki data and references locally.
 - **Native file handling.** New opens a native Save As dialog and
   creates an empty `.fountain` file; that file becomes the active save
   target. Export > Fountain also opens a native Save As dialog, while
