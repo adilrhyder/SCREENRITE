@@ -1105,16 +1105,17 @@
 			!text.trim() &&
 			b.previousElementSibling &&
 			b.previousElementSibling.dir === "rtl";
+		const isRtl = isUrdu || inheritsRtl;
 		b.className = [
 			t === "dialogue" && /^\s*\(/.test(text)
 				? "dialogue paren"
 				: t,
-			isUrdu ? "urdu" : "",
+			isRtl ? "urdu" : "",
 		]
 			.filter(Boolean)
 			.join(" ");
-		b.dir = isUrdu || inheritsRtl ? "rtl" : "ltr";
-		if (isUrdu) b.lang = "ur";
+		b.dir = isRtl ? "rtl" : "ltr";
+		if (isRtl) b.lang = "ur";
 		else b.removeAttribute("lang");
 	};
 
