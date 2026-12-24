@@ -6,8 +6,8 @@
   its appearance (CSS, inside the <style> tag), and its behavior
   (JavaScript, inside the <script> tag) all live in one place, with no
   separate files and nothing to install. Opening this file in any web
-  browser is enough to run the whole app. Gulzar is loaded from Google
-  Fonts when online and falls back to a system serif font offline.
+  browser is enough to run the whole app. The Urdu font is bundled
+  locally, so it works without a network connection or system install.
 
   If you're new to HTML: a browser reads this file from top to bottom.
   Tags like <div>, <input>, and <button> describe pieces of the page.
@@ -21,13 +21,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>ScreenRite</title>
 <link rel="icon" type="image/png" href="Logo.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link
-	href="https://fonts.googleapis.com/css2?family=Gulzar&display=swap"
-	rel="stylesheet"
-/>
 <style>
+	/* Bundled subset: the browser fetches it only when Urdu styling is used. */
+	@font-face {
+		font-family: "Gulzar";
+		font-style: normal;
+		font-weight: 400;
+		font-display: swap;
+		src: url("fonts/gulzar-arabic.woff2") format("woff2");
+	}
+
 	/* ============================================================
 	    BASIC PAGE SETUP
 	    ============================================================ */
@@ -1284,8 +1287,22 @@
 			}),
 		);
 	};
-	new MutationObserver(() => {
-		refreshSceneIndex();
+	// Rebuild the scene list only when a scene or the editor's line structure changes.
+	new MutationObserver((records) => {
+		const scenesChanged = records.some((record) => {
+			if (record.type === "attributes" || record.target === ed)
+				return true;
+			const line =
+				record.target.nodeType === Node.ELEMENT_NODE
+					? record.target
+					: record.target.parentElement;
+			return (
+				line &&
+				line.parentNode === ed &&
+				line.dataset.t === "scene"
+			);
+		});
+		if (scenesChanged) refreshSceneIndex();
 		schedulePageCount();
 	}).observe(ed, {
 		subtree: true,

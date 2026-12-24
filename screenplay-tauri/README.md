@@ -105,6 +105,10 @@ The browser version uses the same frontend as the desktop app. It hides
 the desktop-only New button, while browser import, Fountain downloads,
 printing to PDF, and local draft autosave remain available. Drafts are
 stored in each user's browser and are not uploaded to a server.
+The Gulzar Urdu font is bundled in `dist/fonts` under the SIL Open Font
+License, so Urdu rendering does not require network access or a
+system-wide font installation. Keep its `OFL.txt` alongside the font
+when redistributing the app.
 
 The repository includes a GitHub Actions workflow that publishes
 `screenplay-tauri/dist` whenever `main` is updated:
