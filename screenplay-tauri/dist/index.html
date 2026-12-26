@@ -184,27 +184,10 @@
 		cursor: pointer;
 		opacity: 0.5;
 	}
-	#referenceToggle {
-		pointer-events: auto;
-		display: block;
-		background: transparent;
-		border: 0;
-		padding: 0.3em 0.3em 0.3em 0;
-		color: inherit;
-		font: inherit;
-		font-size: 11pt;
-		text-align: left;
-		line-height: 1;
-		text-decoration: underline;
-		text-underline-offset: 0.15em;
-		cursor: pointer;
-		opacity: 0.5;
-	}
 	#autosaveToggle:hover,
 	#typingFeedbackToggle:hover,
 	#indexToggle:hover,
-	#modeToggle:hover,
-	#referenceToggle:hover {
+	#modeToggle:hover {
 		opacity: 1;
 	}
 	#pageCount {
@@ -232,7 +215,7 @@
 		display: none;
 		max-width: 76ch;
 		margin: 0 auto;
-		padding: calc(4vh + var(--wiki-header-space, 180px)) 1ch 10vh;
+		padding: calc(1vh + var(--wiki-header-space, 130px)) 1ch 10vh;
 		font:
 			12pt/1.3 "Courier Prime",
 			"Courier New",
@@ -240,9 +223,6 @@
 			monospace;
 	}
 	body.wiki-mode #ed {
-		display: none;
-	}
-	body.wiki-mode #referenceToggle {
 		display: none;
 	}
 	body.wiki-mode #wikiView {
@@ -270,14 +250,20 @@
 		align-items: center;
 		width: min(60vw, 72ch);
 		max-width: calc(100vw - 4vw);
-		gap: 0.5em;
+		gap: 0em 0.4em;
 		margin-bottom: 0;
+	}
+	.wikiTabItem {
+		display: inline-flex;
+		align-items: center;
+		gap: 0;
+		max-width: 100%;
 	}
 	#wikiTabs button,
 	#wikiActions button {
 		background: transparent;
 		border: 0;
-		padding: 0.25em 0.35em;
+		padding: 1em 0.35em;
 		color: inherit;
 		font: inherit;
 		cursor: pointer;
@@ -286,6 +272,41 @@
 	#wikiTabs button {
 		max-width: 100%;
 		overflow-wrap: anywhere;
+	}
+	#wikiTabs button.wikiDeleteButton {
+		padding: 0.1em;
+		font-size: 9pt;
+	}
+	.wikiDeleteButton {
+		border: 0;
+		padding: 0.1em;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		font-size: 9pt;
+		cursor: pointer;
+		opacity: 0;
+		pointer-events: none;
+	}
+	#wikiTabs .wikiDeleteButton {
+		opacity: 0;
+		pointer-events: none;
+	}
+	.wikiTabDelete {
+		flex: none;
+		margin-left: -0.15em;
+	}
+	#wikiTabs .wikiTabItem:hover .wikiDeleteButton,
+	#wikiTabs .wikiTabItem:focus-within .wikiDeleteButton,
+	.wikiBlockLabelGroup:hover .wikiBlockDelete {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	.wikiDeleteButton:focus-visible {
+		outline: 1px solid currentColor;
+		outline-offset: 0.1em;
+		opacity: 1;
+		pointer-events: auto;
 	}
 	#wikiActions input {
 		box-sizing: border-box;
@@ -324,7 +345,7 @@
 	}
 	#wikiActions {
 		display: grid;
-		grid-template-columns: max-content max-content;
+		grid-template-columns: max-content;
 		justify-content: center;
 		gap: 0.3em 0.6em;
 		margin-bottom: 0;
@@ -333,6 +354,54 @@
 	#wikiActions input {
 		grid-column: 1 / -1;
 		justify-self: center;
+	}
+	#deleteConfirmationDialog {
+		box-sizing: border-box;
+		width: min(24rem, calc(100vw - 2rem));
+		padding: 1rem;
+		border: 1px solid #000;
+		background: #fff;
+		color: #000;
+		font:
+			10pt "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+	}
+	#deleteConfirmationDialog::backdrop {
+		background: rgb(0 0 0 / 35%);
+	}
+	#deleteConfirmationDialog form {
+		margin: 0;
+	}
+	#deleteConfirmationTitle {
+		margin: 0 0 0.75em;
+		font-size: inherit;
+		font-weight: bold;
+	}
+	#deleteConfirmationMessage {
+		margin: 0;
+	}
+	#deleteConfirmationActions {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.8em;
+		margin-top: 1.2em;
+	}
+	#deleteConfirmationActions button {
+		border: 0;
+		padding: 0.25em 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	#deleteConfirmationActions button:hover,
+	#deleteConfirmationActions button:focus-visible {
+		opacity: 1;
 	}
 	#wikiBlocks {
 		display: flex;
@@ -349,9 +418,14 @@
 	.wikiBlockHeader {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 1em;
+		justify-content: flex-start;
+		gap: 0.35em;
 		margin-bottom: 0.3em;
+	}
+	.wikiBlockLabelGroup {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35em;
 	}
 	.wikiBlockToggle {
 		border: 0;
@@ -363,11 +437,11 @@
 		cursor: pointer;
 	}
 	.wikiBlockToggle::before {
-		content: "+ ";
+		content: "";
 		opacity: 0.6;
 	}
-	.wikiBlockToggle[aria-expanded="true"]::before {
-		content: "- ";
+	.wikiBlockToggle[aria-expanded="false"]::before {
+		content: "+ ";
 	}
 	.wikiBlockToggle:focus-visible {
 		outline: 1px solid currentColor;
@@ -398,18 +472,16 @@
 	.wikiBlock textarea[hidden] {
 		display: none;
 	}
-	.wikiBlockDelete,
 	#addWikiElement {
 		background: transparent;
 		border: 0;
 		padding: 0.25em 0.35em;
 		color: inherit;
 		font: inherit;
-		font-size: 9pt;
+		font-size: 12pt;
 		cursor: pointer;
 		opacity: 0.6;
 	}
-	.wikiBlockDelete:hover,
 	#addWikiElement:hover,
 	#addWikiElement:focus-visible {
 		opacity: 1;
@@ -690,6 +762,10 @@
 		letter-spacing: 0.1em;
 		opacity: 0.3;
 		padding-top: 1%;
+	}
+
+	#edge + #edge {
+		margin-top: -0.8em;
 	}
 
 	/* #fileActions anchors the file buttons and save information to the
@@ -990,7 +1066,6 @@
 			Index
 		</button>
 		<button id="modeToggle" type="button">Wiki</button>
-		<button id="referenceToggle" type="button">Reference</button>
 		<nav id="sceneIndex" aria-label="Scene index" hidden></nav>
 	</div>
 </div>
@@ -1010,7 +1085,15 @@
 <main id="wikiView" aria-label="Wiki">
 	<div id="wikiEmpty">No Tabs yet. Create one to start your Wiki.</div>
 	<div id="wikiBlocks"></div>
-	<button id="addWikiElement" type="button" hidden>Add Element</button>
+	<button
+		id="addWikiElement"
+		type="button"
+		hidden
+		aria-label="Add Entry"
+		title="Add Entry"
+	>
+		+
+	</button>
 </main>
 
 <!-- The bar fixed to the top of the screen: New/Import/Export buttons and
@@ -1062,14 +1145,12 @@
 
 		<!-- The small reminder that Tab cycles through the five types above. -->
 		<div id="edge">TAB TO CYCLE TYPE</div>
+		<div id="edge">CTRL + K TO REFERENCE</div>
 	</div>
 	<div id="wikiHeader">
 		<img id="wikiLogo" src="header.png" alt="ScreenRite" />
 		<nav id="wikiTabs" role="tablist" aria-label="Wiki tabs"></nav>
 		<div id="wikiActions">
-			<button id="deleteWikiTab" type="button" hidden>
-				Delete Current Tab
-			</button>
 			<input
 				id="newWikiTab"
 				type="text"
@@ -1081,6 +1162,20 @@
 		</div>
 	</div>
 </div>
+<dialog
+	id="deleteConfirmationDialog"
+	aria-labelledby="deleteConfirmationTitle"
+	aria-describedby="deleteConfirmationMessage"
+>
+	<form method="dialog">
+		<p id="deleteConfirmationTitle">Confirm deletion</p>
+		<p id="deleteConfirmationMessage"></p>
+		<div id="deleteConfirmationActions">
+			<button value="cancel" autofocus>Cancel</button>
+			<button value="delete">Delete</button>
+		</div>
+	</form>
+</dialog>
 
 <script>
 	/* ================================================================
@@ -1355,17 +1450,17 @@
 				const indices = new Set();
 				blocks = tab.blocks.map((block, blockPosition) => {
 					if (!block || typeof block.text !== "string")
-						throw new Error("A Wiki element has invalid data.");
+						throw new Error("A Wiki entry has invalid data.");
 					if (
 						block.id !== undefined &&
 						(typeof block.id !== "string" || !block.id)
 					)
-						throw new Error("A Wiki element ID is invalid.");
+						throw new Error("A Wiki entry ID is invalid.");
 					if (
 						block.index !== undefined &&
 						(!Number.isInteger(block.index) || block.index < 1)
 					)
-						throw new Error("A Wiki element number is invalid.");
+						throw new Error("A Wiki entry number is invalid.");
 					const id = block.id || createWikiId();
 					const index =
 						block.index !== undefined
@@ -1373,10 +1468,10 @@
 							: blockPosition + 1;
 					if (index < 1 || indices.has(index))
 						throw new Error(
-							"Wiki element numbers must be unique per Tab.",
+							"Wiki entry numbers must be unique per Tab.",
 						);
 					if (blockIds.has(id))
-						throw new Error("Wiki element IDs must be unique.");
+						throw new Error("Wiki entry IDs must be unique.");
 					indices.add(index);
 					blockIds.add(id);
 					return { id, index, text: block.text };
@@ -1432,7 +1527,7 @@
 				!tab ||
 				!tab.blocks.some((block) => block.id === blockId)
 			)
-				throw new Error("A screenplay reference points to a missing Wiki element.");
+				throw new Error("A screenplay reference points to a missing Wiki entry.");
 			return {
 				line: reference.line,
 				start: reference.start,
@@ -1675,11 +1770,9 @@
 		indexToggle = document.getElementById("indexToggle"),
 		sceneIndex = document.getElementById("sceneIndex"),
 		modeToggle = document.getElementById("modeToggle"),
-		referenceToggle = document.getElementById("referenceToggle"),
 		wikiHeader = document.getElementById("wikiHeader"),
 		wikiTabsEl = document.getElementById("wikiTabs"),
 		wikiEmpty = document.getElementById("wikiEmpty"),
-		deleteWikiTabButton = document.getElementById("deleteWikiTab"),
 		wikiBlocksEl = document.getElementById("wikiBlocks"),
 		addWikiElementButton = document.getElementById("addWikiElement");
 	// Match US Letter with the existing one-inch @page margins.
@@ -1798,6 +1891,29 @@
 	const currentWikiTab = () =>
 		wikiTabs.find((tab) => tab.id === activeWikiTab) || null;
 	const newWikiTabInput = document.getElementById("newWikiTab");
+	const deleteConfirmationDialog = document.getElementById(
+			"deleteConfirmationDialog",
+		),
+		deleteConfirmationTitle = document.getElementById(
+			"deleteConfirmationTitle",
+		),
+		deleteConfirmationMessage = document.getElementById(
+			"deleteConfirmationMessage",
+		);
+	let pendingDeleteAction = null;
+	const askForDeleteConfirmation = (title, message, onConfirm) => {
+		pendingDeleteAction = onConfirm;
+		deleteConfirmationTitle.textContent = title;
+		deleteConfirmationMessage.textContent = message;
+		deleteConfirmationDialog.returnValue = "";
+		deleteConfirmationDialog.showModal();
+	};
+	deleteConfirmationDialog.addEventListener("close", () => {
+		const onConfirm = pendingDeleteAction;
+		pendingDeleteAction = null;
+		if (deleteConfirmationDialog.returnValue === "delete" && onConfirm)
+			onConfirm();
+	});
 	const getScriptLines = () =>
 		Array.from(ed.children).filter((line) => line.textContent.trim());
 	const collectScriptReferences = () =>
@@ -1952,7 +2068,7 @@
 	};
 	const updateWikiHeaderSpace = () => {
 		const bottom = wikiHeader.getBoundingClientRect().bottom;
-		const space = Math.max(180, Math.ceil(bottom + 10));
+		const space = Math.max(150, Math.ceil(bottom + 10));
 		document.documentElement.style.setProperty(
 			"--wiki-header-space",
 			`${space}px`,
@@ -1972,7 +2088,7 @@
 			addWikiElementButton.hidden = true;
 			return;
 		}
-		wikiEmpty.textContent = "No elements yet. Add one to start this Tab.";
+		wikiEmpty.textContent = "No entries yet. Add one to start this Tab.";
 		wikiEmpty.hidden = tab.blocks.length > 0;
 		addWikiElementButton.hidden = false;
 		for (const block of tab.blocks) {
@@ -1987,7 +2103,7 @@
 			const toggle = document.createElement("button");
 			toggle.type = "button";
 			toggle.className = "wikiBlockToggle";
-			toggle.textContent = `${tab.name}:${block.index}`;
+			toggle.textContent = `${block.index}.`;
 			toggle.setAttribute(
 				"aria-expanded",
 				String(!collapsedWikiBlocks.has(block.id)),
@@ -1995,7 +2111,7 @@
 			toggle.setAttribute("aria-controls", `wiki-content-${block.id}`);
 			toggle.setAttribute(
 				"aria-label",
-				`${collapsedWikiBlocks.has(block.id) ? "Expand" : "Collapse"} ${tab.name}:${block.index}`,
+				`${collapsedWikiBlocks.has(block.id) ? "Expand" : "Collapse"} entry ${block.index}`,
 			);
 			toggle.addEventListener("click", () => {
 				if (collapsedWikiBlocks.has(block.id))
@@ -2006,43 +2122,61 @@
 				toggle.setAttribute("aria-expanded", String(!collapsed));
 				toggle.setAttribute(
 					"aria-label",
-					`${collapsed ? "Expand" : "Collapse"} ${tab.name}:${block.index}`,
+					`${collapsed ? "Expand" : "Collapse"} entry ${block.index}`,
 				);
 			});
 			const deleteButton = document.createElement("button");
 			deleteButton.type = "button";
-			deleteButton.className = "wikiBlockDelete";
-			deleteButton.textContent = "Delete Element";
+			deleteButton.className = "wikiBlockDelete wikiDeleteButton";
+			deleteButton.textContent = "×";
+			deleteButton.setAttribute(
+				"aria-label",
+				`Delete entry ${block.index}`,
+			);
+			deleteButton.title = `Delete entry ${block.index}`;
 			deleteButton.addEventListener("click", () => {
 				const links = getWikiReferences().filter(
 					(item) =>
 						item.tabId === tab.id &&
 						item.blockId === block.id,
 				);
-				if (
-					links.length &&
-					!confirm(
-						`Delete ${tab.name}:${block.index} and remove its ${links.length} screenplay reference${links.length === 1 ? "" : "s"}?`,
-					)
-				)
-					return;
-				removeWikiReferenceMarks(tab.id, block.id);
-				unresolvedWikiReferences = unresolvedWikiReferences.filter(
-					(item) =>
-						item.tabId !== tab.id ||
-						item.blockId !== block.id,
+				const referenceWarning = links.length
+					? ` This will also remove ${links.length} screenplay reference${links.length === 1 ? "" : "s"}.`
+					: "";
+				askForDeleteConfirmation(
+					"Delete entry?",
+					`Are you sure you want to delete entry ${block.index}?${referenceWarning}`,
+					() => {
+						removeWikiReferenceMarks(tab.id, block.id);
+						unresolvedWikiReferences =
+							unresolvedWikiReferences.filter(
+								(item) =>
+									item.tabId !== tab.id ||
+									item.blockId !== block.id,
+							);
+						wikiReferences = collectScriptReferences();
+						tab.blocks = tab.blocks.filter(
+							(item) => item.id !== block.id,
+						);
+						collapsedWikiBlocks.delete(block.id);
+						tab.blocks.forEach(
+							(item, index) => (item.index = index + 1),
+						);
+						refreshReferenceTitles();
+						renderWikiBlocks();
+						save();
+						const nextElement = wikiBlocksEl.querySelector(
+							".wikiBlockToggle",
+						);
+						if (nextElement) nextElement.focus();
+						else addWikiElementButton.focus();
+					},
 				);
-				wikiReferences = collectScriptReferences();
-				tab.blocks = tab.blocks.filter(
-					(item) => item.id !== block.id,
-				);
-				collapsedWikiBlocks.delete(block.id);
-				tab.blocks.forEach((item, index) => (item.index = index + 1));
-				refreshReferenceTitles();
-				renderWikiBlocks();
-				save();
 			});
-			header.append(toggle, deleteButton);
+			const labelGroup = document.createElement("span");
+			labelGroup.className = "wikiBlockLabelGroup";
+			labelGroup.append(toggle, deleteButton);
+			header.append(labelGroup);
 
 			const editor = document.createElement("textarea");
 			editor.id = `wiki-content-${block.id}`;
@@ -2052,7 +2186,7 @@
 			editor.spellcheck = false;
 			editor.setAttribute(
 				"aria-label",
-				`Wiki element ${tab.name}:${block.index}`,
+				`Wiki entry ${block.index}`,
 			);
 			editor.addEventListener("input", () => {
 				resizeWikiEditor(editor);
@@ -2070,7 +2204,34 @@
 				tab.id !== exceptId &&
 				tab.name.toLowerCase() === name.toLowerCase(),
 		);
+	const deleteWikiTab = (tab) => {
+		askForDeleteConfirmation(
+			"Delete tab?",
+			`Are you sure you want to delete the "${tab.name}" tab?`,
+			() => {
+				removeWikiReferenceMarks(tab.id);
+				unresolvedWikiReferences = unresolvedWikiReferences.filter(
+					(item) => item.tabId !== tab.id,
+				);
+				wikiReferences = collectScriptReferences();
+				wikiTabs = wikiTabs.filter((item) => item !== tab);
+				if (activeWikiTab === tab.id)
+					activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
+				renderWikiTabs();
+				save();
+				const activeTabButton = wikiTabsEl.querySelector(
+					'[role="tab"][aria-selected="true"]',
+				);
+				if (activeTabButton) activeTabButton.focus();
+				else newWikiTabInput.focus();
+			},
+		);
+	};
 	const createWikiTabButton = (tab) => {
+		const tabItem = document.createElement("span");
+		tabItem.className = "wikiTabItem";
+		tabItem.setAttribute("role", "presentation");
+
 		const button = document.createElement("button");
 		button.type = "button";
 		button.role = "tab";
@@ -2088,7 +2249,17 @@
 			activeWikiTab = tab.id;
 			renderWikiTabs();
 		});
-		return button;
+
+		const deleteButton = document.createElement("button");
+		deleteButton.type = "button";
+		deleteButton.className = "wikiTabDelete wikiDeleteButton";
+		deleteButton.textContent = "×";
+		deleteButton.setAttribute("aria-label", `Delete ${tab.name} tab`);
+		deleteButton.title = `Delete ${tab.name} tab`;
+		deleteButton.addEventListener("click", () => deleteWikiTab(tab));
+
+		tabItem.append(button, deleteButton);
+		return tabItem;
 	};
 	const beginWikiTabRename = (tab, button, event) => {
 		const originalName = tab.name;
@@ -2121,6 +2292,13 @@
 			button.removeEventListener("keydown", handleKeyDown);
 			button.contentEditable = "false";
 			if (changed) {
+				const deleteButton =
+					button.parentElement.querySelector(".wikiTabDelete");
+				deleteButton.setAttribute(
+					"aria-label",
+					`Delete ${tab.name} tab`,
+				);
+				deleteButton.title = `Delete ${tab.name} tab`;
 				renderWikiBlocks();
 				refreshReferenceTitles();
 				save();
@@ -2192,8 +2370,6 @@
 		if (!wikiTabs.some((tab) => tab.id === activeWikiTab))
 			activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
 		wikiTabsEl.replaceChildren(...wikiTabs.map(createWikiTabButton));
-		const tab = currentWikiTab();
-		deleteWikiTabButton.hidden = !tab;
 		renderWikiBlocks();
 		refreshReferenceTitles();
 	};
@@ -2250,28 +2426,6 @@
 		);
 		if (editor) editor.focus();
 	});
-	document.getElementById("deleteWikiTab").addEventListener("click", () => {
-		const tab = currentWikiTab();
-		if (!tab || !confirm(`Delete the "${tab.name}" Tab?`)) return;
-		removeWikiReferenceMarks(tab.id);
-		unresolvedWikiReferences = unresolvedWikiReferences.filter(
-			(item) => item.tabId !== tab.id,
-		);
-		wikiReferences = collectScriptReferences();
-		wikiTabs = wikiTabs.filter((item) => item !== tab);
-		activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
-		renderWikiTabs();
-		save();
-	});
-	let referenceSelection = null;
-	referenceToggle.addEventListener("mousedown", (event) => {
-		event.preventDefault();
-		const selection = getSelection();
-		referenceSelection =
-			selection && !selection.isCollapsed
-				? selection.getRangeAt(0).cloneRange()
-				: null;
-	});
 	const editorLineFor = (node) => {
 		let line =
 			node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
@@ -2292,14 +2446,12 @@
 			tab && tab.blocks.find((item) => item.index === elementIndex);
 		return block && block.text.trim() ? { tab, block } : null;
 	};
-	referenceToggle.addEventListener("click", () => {
+	const createWikiReference = () => {
 		const selection = getSelection();
 		const range =
-			referenceSelection ||
-			(selection && !selection.isCollapsed
+			selection && !selection.isCollapsed
 				? selection.getRangeAt(0).cloneRange()
-				: null);
-		referenceSelection = null;
+				: null;
 		if (
 			!range ||
 			!ed.contains(range.startContainer) ||
@@ -2334,7 +2486,7 @@
 		if (enteredReference === null) return;
 		const target = referenceFromInput(enteredReference.trim());
 		if (!target) {
-			setSaveStatus("Wiki element not found; use TabName:Index");
+			setSaveStatus("Wiki entry not found; use TabName:Index");
 			return;
 		}
 		const link = document.createElement("a");
@@ -2351,7 +2503,7 @@
 			return;
 		}
 		save();
-	});
+	};
 	ed.addEventListener("click", (event) => {
 		const target =
 			event.target.nodeType === Node.ELEMENT_NODE
@@ -2378,7 +2530,7 @@
 					item.dataset.blockId === block.id,
 			);
 			if (!element) {
-				setSaveStatus("Could not find the referenced Wiki element");
+				setSaveStatus("Could not find the referenced Wiki entry");
 				return;
 			}
 			element.classList.add("target");
@@ -3071,7 +3223,7 @@
 	});
 
 	// Ctrl+S flushes autosave without opening a dialog. Ctrl+O opens
-	// the file picker.
+	// the file picker. Ctrl+K creates a Wiki reference.
 	addEventListener("keydown", (e) => {
 		if (!(e.ctrlKey || e.metaKey)) return;
 		if (e.key === "s") {
@@ -3080,6 +3232,9 @@
 		} else if (e.key === "o") {
 			e.preventDefault();
 			picker.click();
+		} else if (e.key.toLowerCase() === "k") {
+			e.preventDefault();
+			createWikiReference();
 		}
 	});
 
