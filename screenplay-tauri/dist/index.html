@@ -161,7 +161,7 @@
 		cursor: pointer;
 		opacity: 0.5;
 	}
-	#versionToggle {
+	#draftToggle {
 		pointer-events: auto;
 		background: transparent;
 		border: 0;
@@ -179,7 +179,7 @@
 	#autosaveToggle:hover,
 	#typingFeedbackToggle:hover,
 	#indexToggle:hover,
-	#versionToggle:hover {
+	#draftToggle:hover {
 		opacity: 1;
 	}
 	#pageCount {
@@ -198,13 +198,13 @@
 		opacity: 0.5;
 	}
 	#indexControls,
-	#versionControls {
+	#draftControls {
 		position: relative;
 		align-self: flex-start;
 		margin-left: 0.02in;
 	}
 	#sceneIndex,
-	#versionMenu {
+	#draftMenu {
 		position: absolute;
 		top: calc(100% + 0.3em);
 		left: 0;
@@ -222,15 +222,15 @@
 	#sceneIndex {
 		width: 26rem;
 	}
-	#versionMenu {
+	#draftMenu {
 		width: 15rem;
 	}
 	#sceneIndex[hidden],
-	#versionMenu[hidden] {
+	#draftMenu[hidden] {
 		display: none;
 	}
 	#sceneIndex button,
-	#versionMenu button {
+	#draftMenu button {
 		display: block;
 		width: 100%;
 		border: 0;
@@ -245,14 +245,14 @@
 	}
 	#sceneIndex button:hover,
 	#sceneIndex button:focus-visible,
-	#versionMenu button:hover,
-	#versionMenu button:focus-visible {
+	#draftMenu button:hover,
+	#draftMenu button:focus-visible {
 		background: #eee;
 	}
-	#versionMenu button[aria-current="true"] {
+	#draftMenu button[aria-current="true"] {
 		font-weight: bold;
 	}
-	#versionMenu .createVersion {
+	#draftMenu .createDraft {
 		margin-top: 0.35em;
 		border-top: 1px solid #000;
 		padding-top: 0.6em;
@@ -621,7 +621,7 @@
 		#saveStatus,
 		#autosaveToggle,
 		#indexControls,
-		#versionControls {
+		#draftControls {
 			display: none;
 		}
 
@@ -764,16 +764,16 @@
 			autocomplete="off"
 		/>
 	</div>
-	<div id="versionControls">
+	<div id="draftControls">
 		<button
-			id="versionToggle"
+			id="draftToggle"
 			type="button"
 			aria-expanded="false"
-			aria-controls="versionMenu"
+			aria-controls="draftMenu"
 		>
-			Version 1
+			Draft 1
 		</button>
-		<nav id="versionMenu" aria-label="Script versions" hidden></nav>
+		<nav id="draftMenu" aria-label="Script drafts" hidden></nav>
 	</div>
 	<div id="pageCount"></div>
 	<div id="indexControls">
@@ -1253,18 +1253,18 @@
 		pageCountEl = document.getElementById("pageCount"),
 		indexToggle = document.getElementById("indexToggle"),
 		sceneIndex = document.getElementById("sceneIndex"),
-		versionToggle = document.getElementById("versionToggle"),
-		versionMenu = document.getElementById("versionMenu");
-	let versions = [{ name: "Version 1", body: "" }],
-		currentVersionIndex = 0;
-	const splitVersions = (text) => {
-		const marker = /\n\n\/\* SCREENRITE VERSIONS\n([\s\S]*?)\n\*\/\s*$/.exec(
+		draftToggle = document.getElementById("draftToggle"),
+		draftMenu = document.getElementById("draftMenu");
+	let drafts = [{ name: "Draft 1", body: "" }],
+		currentDraftIndex = 0;
+	const splitDrafts = (text) => {
+		const marker = /\n\n\/\* SCREENRITE DRAFTS\n([\s\S]*?)\n\*\/\s*$/.exec(
 			text,
 		);
 		if (!marker)
 			return {
 				body: text,
-				versions: [{ name: "Version 1", body: text }],
+				drafts: [{ name: "Draft 1", body: text }],
 				currentIndex: 0,
 			};
 
@@ -1272,35 +1272,37 @@
 		try {
 			metadata = JSON.parse(marker[1]);
 		} catch (error) {
-			throw new Error("The Fountain file contains invalid version data.", {
+			throw new Error("The Fountain file contains invalid draft data.", {
 				cause: error,
 			});
 		}
 		const body = text.slice(0, marker.index);
+		const currentIndex = metadata && metadata.currentDraft,
+			metadataDrafts = metadata && metadata.drafts;
 		if (
 			!metadata ||
-			!Number.isInteger(metadata.current) ||
-			!Array.isArray(metadata.versions) ||
-			metadata.current < 0 ||
-			metadata.current >= metadata.versions.length ||
-			metadata.versions.some(
-				(version, index) =>
-					!version ||
-					typeof version.name !== "string" ||
-					!version.name.trim() ||
-					(index === metadata.current
-						? version.body !== null
-						: typeof version.body !== "string"),
+			!Number.isInteger(currentIndex) ||
+			!Array.isArray(metadataDrafts) ||
+			currentIndex < 0 ||
+			currentIndex >= metadataDrafts.length ||
+			metadataDrafts.some(
+				(draft, index) =>
+					!draft ||
+					typeof draft.name !== "string" ||
+					!draft.name.trim() ||
+					(index === currentIndex
+						? draft.body !== null
+						: typeof draft.body !== "string"),
 			)
 		)
-			throw new Error("The Fountain file contains invalid version data.");
+			throw new Error("The Fountain file contains invalid draft data.");
 
 		return {
 			body,
-			currentIndex: metadata.current,
-			versions: metadata.versions.map((version, index) => ({
-				name: version.name,
-				body: index === metadata.current ? body : version.body,
+			currentIndex,
+			drafts: metadataDrafts.map((draft, index) => ({
+				name: draft.name,
+				body: index === currentIndex ? body : draft.body,
 			})),
 		};
 	};
@@ -1393,20 +1395,20 @@
 			}),
 		);
 	};
-	const refreshVersionMenu = () => {
-		versionToggle.textContent = versions[currentVersionIndex].name;
-		versionMenu.replaceChildren(
-			...versions.map((version, index) => {
+	const refreshDraftMenu = () => {
+		draftToggle.textContent = drafts[currentDraftIndex].name;
+		draftMenu.replaceChildren(
+			...drafts.map((draft, index) => {
 				const button = document.createElement("button");
 				button.type = "button";
-				button.textContent = version.name;
-				if (index === currentVersionIndex)
+				button.textContent = draft.name;
+				if (index === currentDraftIndex)
 					button.setAttribute("aria-current", "true");
 				button.addEventListener("click", () => {
-					if (index !== currentVersionIndex) {
-						versions[currentVersionIndex].body = ser();
-						currentVersionIndex = index;
-						render(parse(versions[currentVersionIndex].body));
+					if (index !== currentDraftIndex) {
+						drafts[currentDraftIndex].body = ser();
+						currentDraftIndex = index;
+						render(parse(drafts[currentDraftIndex].body));
 						caret(
 							ed.lastElementChild,
 							ed.lastElementChild.textContent.length,
@@ -1414,28 +1416,28 @@
 						updateBar();
 						save();
 					}
-					versionMenu.hidden = true;
-					versionToggle.setAttribute("aria-expanded", "false");
-					refreshVersionMenu();
+					draftMenu.hidden = true;
+					draftToggle.setAttribute("aria-expanded", "false");
+					refreshDraftMenu();
 				});
 				return button;
 			}),
 			(() => {
 				const button = document.createElement("button");
 				button.type = "button";
-				button.className = "createVersion";
-				button.textContent = "New version";
+				button.className = "createDraft";
+				button.textContent = "New draft";
 				button.addEventListener("click", () => {
 					const body = ser();
-					versions[currentVersionIndex].body = body;
-					versions.push({
-						name: `Version ${versions.length + 1}`,
+					drafts[currentDraftIndex].body = body;
+					drafts.push({
+						name: `Draft ${drafts.length + 1}`,
 						body,
 					});
-					currentVersionIndex = versions.length - 1;
-					versionMenu.hidden = true;
-					versionToggle.setAttribute("aria-expanded", "false");
-					refreshVersionMenu();
+					currentDraftIndex = drafts.length - 1;
+					draftMenu.hidden = true;
+					draftToggle.setAttribute("aria-expanded", "false");
+					refreshDraftMenu();
 					save();
 				});
 				return button;
@@ -1470,20 +1472,20 @@
 		sceneIndex.hidden = !sceneIndex.hidden;
 		indexToggle.setAttribute("aria-expanded", String(!sceneIndex.hidden));
 		if (!sceneIndex.hidden) {
-			versionMenu.hidden = true;
-			versionToggle.setAttribute("aria-expanded", "false");
+			draftMenu.hidden = true;
+			draftToggle.setAttribute("aria-expanded", "false");
 		}
 	});
 	refreshSceneIndex();
-	versionToggle.addEventListener("click", () => {
-		versionMenu.hidden = !versionMenu.hidden;
-		versionToggle.setAttribute("aria-expanded", String(!versionMenu.hidden));
-		if (!versionMenu.hidden) {
+	draftToggle.addEventListener("click", () => {
+		draftMenu.hidden = !draftMenu.hidden;
+		draftToggle.setAttribute("aria-expanded", String(!draftMenu.hidden));
+		if (!draftMenu.hidden) {
 			sceneIndex.hidden = true;
 			indexToggle.setAttribute("aria-expanded", "false");
 		}
 	});
-	refreshVersionMenu();
+	refreshDraftMenu();
 
 	/* ---------- autosave ----------
    Keep a local recovery draft, and in the desktop app also save to
@@ -1553,7 +1555,7 @@
 	};
 	const saveLocalDraft = () => {
 		try {
-			localStorage.setItem(KEY, versionedBody());
+			localStorage.setItem(KEY, draftedBody());
 			localStorage.setItem(KEY + ":title", titleEl.value);
 			localStorage.setItem(KEY + ":author", authorEl.value);
 			localStorageSaveError = "";
@@ -1626,16 +1628,16 @@
 	titleEl.addEventListener("input", save);
 	authorEl.addEventListener("input", save);
 
-	const versionedBody = () => {
+	const draftedBody = () => {
 		const body = ser();
 		const metadata = {
-			current: currentVersionIndex,
-			versions: versions.map((version, index) => ({
-				name: version.name,
-				body: index === currentVersionIndex ? null : version.body,
+			currentDraft: currentDraftIndex,
+			drafts: drafts.map((draft, index) => ({
+				name: draft.name,
+				body: index === currentDraftIndex ? null : draft.body,
 			})),
 		};
-		return `${body}\n\n/* SCREENRITE VERSIONS\n${JSON.stringify(metadata)}\n*/`;
+		return `${body}\n\n/* SCREENRITE DRAFTS\n${JSON.stringify(metadata)}\n*/`;
 	};
 
 	/* ---------- editing ----------
@@ -1848,16 +1850,16 @@
 	});
 	const loadImportedText = (text) => {
 		const sp = splitTitlePage(text);
-		const imported = splitVersions(sp.body);
+		const imported = splitDrafts(sp.body);
 		clearTimeout(timer);
 		timer = null;
 		saveRevision += 1;
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
-		versions = imported.versions;
-		currentVersionIndex = imported.currentIndex;
+		drafts = imported.drafts;
+		currentDraftIndex = imported.currentIndex;
 		render(parse(imported.body));
-		refreshVersionMenu();
+		refreshDraftMenu();
 		caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 
 		if (!autosaveEnabled) {
@@ -1896,7 +1898,7 @@
 		let head = "";
 		if (title) head += "Title: " + title + "\n";
 		if (author) head += "Author: " + author + "\n";
-		return (head ? head + "\n" : "") + versionedBody();
+		return (head ? head + "\n" : "") + draftedBody();
 	};
 
 	// Work out a sensible file name: the title field if one was given,
@@ -2127,13 +2129,13 @@
 		}
 	}
 
-	const savedVersions = splitVersions(saved);
-	versions = savedVersions.versions;
-	currentVersionIndex = savedVersions.currentIndex;
+	const savedDrafts = splitDrafts(saved);
+	drafts = savedDrafts.drafts;
+	currentDraftIndex = savedDrafts.currentIndex;
 	titleEl.value = savedTitle;
 	authorEl.value = savedAuthor;
-	render(parse(savedVersions.body));
-	refreshVersionMenu();
+	render(parse(savedDrafts.body));
+	refreshDraftMenu();
 	ed.focus();
 	caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 	updateBar();
