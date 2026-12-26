@@ -119,6 +119,10 @@
 		color: inherit;
 		opacity: 0.35;
 	}
+	#titlePrintFallback,
+	#authorPrintFallback {
+		display: none;
+	}
 	#saveStatus {
 		position: absolute;
 		top: calc(100% + 0.1em);
@@ -157,10 +161,25 @@
 		pointer-events: auto;
 		background: transparent;
 		border: 0;
-		padding: 0.3em 0.3em 0.3em 0;
+		padding: 0em 0.3em 0.3em 0;
 		color: inherit;
 		font: inherit;
-		font-size: 11pt;
+		font-size: 9pt;
+		text-align: left;
+		line-height: 1;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+		opacity: 0.5;
+	}
+	#draftToggle {
+		pointer-events: auto;
+		background: transparent;
+		border: 0;
+		padding: 1em 0.3em 0.3em 0;
+		color: inherit;
+		font: inherit;
+		font-size: 9.5pt;
 		text-align: left;
 		line-height: 1;
 		text-decoration: underline;
@@ -187,7 +206,8 @@
 	#autosaveToggle:hover,
 	#typingFeedbackToggle:hover,
 	#indexToggle:hover,
-	#modeToggle:hover {
+	#modeToggle:hover,
+	#draftToggle:hover {
 		opacity: 1;
 	}
 	#pageCount {
@@ -196,16 +216,17 @@
 		margin-left: 0.02in;
 		background: transparent;
 		border: 0;
-		padding: 0.5em 0.3em 0.3em 0;
+		/* padding: 0em 0em 0em 0; */
 		color: inherit;
 		font: inherit;
-		font-size: 11pt;
+		font-size: 9pt;
 		text-align: left;
 		line-height: 1;
 		text-underline-offset: 0.15em;
 		opacity: 0.5;
 	}
-	#indexControls {
+	#indexControls,
+	#draftControls {
 		position: relative;
 		align-self: flex-start;
 		margin-left: 0.02in;
@@ -716,7 +737,8 @@
 	#addWikiElement[hidden] {
 		display: none;
 	}
-	#sceneIndex {
+	#sceneIndex,
+	#draftMenu {
 		position: absolute;
 		top: calc(100% + 0.3em);
 		left: 0;
@@ -731,10 +753,18 @@
 		background: #fff;
 		pointer-events: auto;
 	}
-	#sceneIndex[hidden] {
+	#sceneIndex {
+		width: 26rem;
+	}
+	#draftMenu {
+		width: 15rem;
+	}
+	#sceneIndex[hidden],
+	#draftMenu[hidden] {
 		display: none;
 	}
-	#sceneIndex button {
+	#sceneIndex button,
+	#draftMenu button {
 		display: block;
 		width: 100%;
 		border: 0;
@@ -748,8 +778,18 @@
 		cursor: pointer;
 	}
 	#sceneIndex button:hover,
-	#sceneIndex button:focus-visible {
+	#sceneIndex button:focus-visible,
+	#draftMenu button:hover,
+	#draftMenu button:focus-visible {
 		background: #eee;
+	}
+	#draftMenu button[aria-current="true"] {
+		font-weight: bold;
+	}
+	#draftMenu .createDraft {
+		margin-top: 0.35em;
+		border-top: 1px solid #000;
+		padding-top: 0.6em;
 	}
 	#sceneIndex .empty {
 		padding: 0.3em 0.4em;
@@ -937,9 +977,9 @@
 	#brandLogo,
 	#wikiLogo {
 		display: block;
-		width: 160px;
+		width: 230px;
 		height: auto;
-		margin: 1em auto 1.1em;
+		margin: 1em auto 1em;
 	}
 
 	/* #full-bar-row groups the logo, bar-row, and edge so they can be
@@ -954,7 +994,7 @@
 
 	/* #bar-row is the row of five words: Scene, Action, Character,
 	    Dialogue, Transition — a legend showing which type the current
-	    line is, and a reminder of the Alt+1 through Alt+5 shortcuts that
+	    line is, and a reminder of the Alt/Option+1 through Alt/Option+5 shortcuts that
 	    jump straight to each one. */
 	#bar-row {
 		display: flex;
@@ -973,7 +1013,7 @@
 		display: block;
 		font-size: 8pt;
 		margin-top: 0.2em;
-	} /* the small "Alt+1" label under each word */
+	} /* the small shortcut label under each word */
 
 	/* The small reminder below the row: "TAB TO CYCLE TYPE". */
 	#edge {
@@ -1120,6 +1160,16 @@
 			width: 100%;
 			text-align: center;
 		}
+		#titlepage.printMissingTitle #title,
+		#titlepage.printMissingAuthor #author {
+			display: none;
+		}
+		#titlepage.printMissingTitle #titlePrintFallback {
+			display: block;
+			font-size: 16pt;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
 		#titlepage input#title {
 			font-size: 16pt;
 			text-transform: uppercase;
@@ -1128,10 +1178,16 @@
 		#byline {
 			margin-top: 0.8em;
 		}
+		#titlepage.printMissingAuthor #authorPrintFallback {
+			display: block;
+			width: 60%;
+			margin: 0.3em auto 0;
+		}
 		#pageCount,
 		#saveStatus,
 		#autosaveToggle,
-		#indexControls {
+		#indexControls,
+		#draftControls {
 			display: none;
 		}
 
@@ -1265,6 +1321,7 @@
 		placeholder="Title here..."
 		autocomplete="off"
 	/>
+	<span id="titlePrintFallback">Untitled</span>
 	<div id="byline">
 		by
 		<input
@@ -1273,6 +1330,18 @@
 			placeholder="your name here..."
 			autocomplete="off"
 		/>
+		<span id="authorPrintFallback">Alan Smithee</span>
+	</div>
+	<div id="draftControls">
+		<button
+			id="draftToggle"
+			type="button"
+			aria-expanded="false"
+			aria-controls="draftMenu"
+		>
+			Draft 1
+		</button>
+		<nav id="draftMenu" aria-label="Script drafts" hidden></nav>
 	</div>
 	<div id="pageCount"></div>
 	<div id="indexControls">
@@ -1345,8 +1414,8 @@
 	<!-- The five element types. Each carries a data-t attribute (short
        for "data-type") naming that type; the JavaScript uses this to
        know which word to bold when it's the current line's type, and
-       which type an Alt+N shortcut should switch to. The small
-       <span class="key"> inside each one is just the "Alt+N" label
+       which type an Alt/Option+N shortcut should switch to. The small
+       <span class="key"> inside each one is the shortcut label
        shown underneath its name. -->
 	<div id="full-bar-row">
 		<img id="brandLogo" src="header.png" alt="ScreenRite" />
@@ -2005,6 +2074,16 @@
    Character / Dialogue / Transition) in sync with whatever line type
    the cursor is currently sitting in, bolding the current one. */
 	const bar = document.getElementById("bar-row");
+	const platform =
+		(navigator.userAgentData && navigator.userAgentData.platform) ||
+		navigator.platform ||
+		navigator.userAgent;
+	const shortcutModifier = /mac|iphone|ipad|ipod/i.test(platform)
+		? "Option"
+		: "Alt";
+	Array.from(bar.querySelectorAll(".key")).forEach((label, index) => {
+		label.textContent = `${shortcutModifier}+${index + 1}`;
+	});
 	const updateBar = () => {
 		const b = cur();
 		if (!b) return;
@@ -2023,6 +2102,7 @@
 	// them up again and again.
 	const titleEl = document.getElementById("title"),
 		authorEl = document.getElementById("author"),
+		titlePageEl = document.getElementById("titlepage"),
 		pageCountEl = document.getElementById("pageCount"),
 		indexToggle = document.getElementById("indexToggle"),
 		sceneIndex = document.getElementById("sceneIndex"),
@@ -2034,7 +2114,70 @@
 		wikiTabPickerList = document.getElementById("wikiTabPickerList"),
 		wikiEmpty = document.getElementById("wikiEmpty"),
 		wikiBlocksEl = document.getElementById("wikiBlocks"),
-		addWikiElementButton = document.getElementById("addWikiElement");
+		addWikiElementButton = document.getElementById("addWikiElement"),
+		draftToggle = document.getElementById("draftToggle"),
+		draftMenu = document.getElementById("draftMenu");
+	const updatePrintFallbacks = () => {
+		titlePageEl.classList.toggle(
+			"printMissingTitle",
+			!titleEl.value.trim(),
+		);
+		titlePageEl.classList.toggle(
+			"printMissingAuthor",
+			!authorEl.value.trim(),
+		);
+	};
+	let drafts = [{ name: "Draft 1", body: "" }],
+		currentDraftIndex = 0;
+	const splitDrafts = (text) => {
+		const marker = /\n\n\/\* SCREENRITE DRAFTS\n([\s\S]*?)\n\*\/\s*$/.exec(
+			text,
+		);
+		if (!marker)
+			return {
+				body: text,
+				drafts: [{ name: "Draft 1", body: text }],
+				currentIndex: 0,
+			};
+
+		let metadata;
+		try {
+			metadata = JSON.parse(marker[1]);
+		} catch (error) {
+			throw new Error("The Fountain file contains invalid draft data.", {
+				cause: error,
+			});
+		}
+		const body = text.slice(0, marker.index);
+		const currentIndex = metadata && metadata.currentDraft,
+			metadataDrafts = metadata && metadata.drafts;
+		if (
+			!metadata ||
+			!Number.isInteger(currentIndex) ||
+			!Array.isArray(metadataDrafts) ||
+			currentIndex < 0 ||
+			currentIndex >= metadataDrafts.length ||
+			metadataDrafts.some(
+				(draft, index) =>
+					!draft ||
+					typeof draft.name !== "string" ||
+					!draft.name.trim() ||
+					(index === currentIndex
+						? draft.body !== null
+						: typeof draft.body !== "string"),
+			)
+		)
+			throw new Error("The Fountain file contains invalid draft data.");
+
+		return {
+			body,
+			currentIndex,
+			drafts: metadataDrafts.map((draft, index) => ({
+				name: draft.name,
+				body: index === currentIndex ? body : draft.body,
+			})),
+		};
+	};
 	// Match US Letter with the existing one-inch @page margins.
 	const PRINT_PAGE_WIDTH = 8.5 * 96,
 		PRINTABLE_PAGE_HEIGHT = 9 * 96,
@@ -2124,6 +2267,55 @@
 			}),
 		);
 	};
+	const refreshDraftMenu = () => {
+		draftToggle.textContent = drafts[currentDraftIndex].name;
+		draftMenu.replaceChildren(
+			...drafts.map((draft, index) => {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.textContent = draft.name;
+				if (index === currentDraftIndex)
+					button.setAttribute("aria-current", "true");
+				button.addEventListener("click", () => {
+					if (index !== currentDraftIndex) {
+						drafts[currentDraftIndex].body = ser();
+						currentDraftIndex = index;
+						render(parse(drafts[currentDraftIndex].body));
+						caret(
+							ed.lastElementChild,
+							ed.lastElementChild.textContent.length,
+						);
+						updateBar();
+						save();
+					}
+					draftMenu.hidden = true;
+					draftToggle.setAttribute("aria-expanded", "false");
+					refreshDraftMenu();
+				});
+				return button;
+			}),
+			(() => {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = "createDraft";
+				button.textContent = "New draft";
+				button.addEventListener("click", () => {
+					const body = ser();
+					drafts[currentDraftIndex].body = body;
+					drafts.push({
+						name: `Draft ${drafts.length + 1}`,
+						body,
+					});
+					currentDraftIndex = drafts.length - 1;
+					draftMenu.hidden = true;
+					draftToggle.setAttribute("aria-expanded", "false");
+					refreshDraftMenu();
+					save();
+				});
+				return button;
+			})(),
+		);
+	};
 	// Rebuild the scene list only when a scene or the editor's line structure changes.
 	new MutationObserver((records) => {
 		const scenesChanged = records.some((record) => {
@@ -2147,6 +2339,10 @@
 	indexToggle.addEventListener("click", () => {
 		sceneIndex.hidden = !sceneIndex.hidden;
 		indexToggle.setAttribute("aria-expanded", String(!sceneIndex.hidden));
+		if (!sceneIndex.hidden) {
+			draftMenu.hidden = true;
+			draftToggle.setAttribute("aria-expanded", "false");
+		}
 	});
 	const currentWikiTab = () =>
 		wikiTabs.find((tab) => tab.id === activeWikiTab) || null;
@@ -3010,6 +3206,15 @@
 		});
 	});
 	refreshSceneIndex();
+	draftToggle.addEventListener("click", () => {
+		draftMenu.hidden = !draftMenu.hidden;
+		draftToggle.setAttribute("aria-expanded", String(!draftMenu.hidden));
+		if (!draftMenu.hidden) {
+			sceneIndex.hidden = true;
+			indexToggle.setAttribute("aria-expanded", "false");
+		}
+	});
+	refreshDraftMenu();
 
 	/* ---------- autosave ----------
    Keep a local recovery draft, and in the desktop app also save to
@@ -3079,7 +3284,7 @@
 	};
 	const saveLocalDraft = () => {
 		try {
-			localStorage.setItem(KEY, ser());
+			localStorage.setItem(KEY, draftedBody());
 			localStorage.setItem(KEY + ":title", titleEl.value);
 			localStorage.setItem(KEY + ":author", authorEl.value);
 			localStorage.setItem(
@@ -3156,20 +3361,39 @@
 	// Also save right away if the page is about to be closed or
 	// navigated away from, so nothing typed in the last 400ms is lost.
 	addEventListener("pagehide", () => flush());
-	titleEl.addEventListener("input", save);
-	authorEl.addEventListener("input", save);
+	titleEl.addEventListener("input", () => {
+		updatePrintFallbacks();
+		save();
+	});
+	authorEl.addEventListener("input", () => {
+		updatePrintFallbacks();
+		save();
+	});
+
+	const draftedBody = () => {
+		const body = ser();
+		const metadata = {
+			currentDraft: currentDraftIndex,
+			drafts: drafts.map((draft, index) => ({
+				name: draft.name,
+				body: index === currentDraftIndex ? null : draft.body,
+			})),
+		};
+		return `${body}\n\n/* SCREENRITE DRAFTS\n${JSON.stringify(metadata)}\n*/`;
+	};
 
 	/* ---------- editing ----------
    Listens for keystrokes and typing inside the screenplay editor
    (#ed) and decides what should happen for each one. Ordinary
    typing is left to the browser to handle normally; only certain
-   special keys (Tab, Alt+1..5, Enter, Backspace, Delete) are
+   special keys (Tab, Alt/Option+1..5, Enter, Backspace, Delete) are
    intercepted here, to give them screenplay-specific behavior
    instead of their usual plain-text behavior. */
 	ed.addEventListener("keydown", (e) => {
 		const b = cur();
 		if (!b) return; // which line is the cursor in?
 		const sel = getSelection();
+		const numberKey = /^Digit([1-5])$/.exec(e.code);
 
 		if (e.key === "Tab") {
 			// Tab (or Shift+Tab) cycles the current line forward (or
@@ -3187,11 +3411,16 @@
 			sty(b);
 			updateBar();
 			save();
-		} else if (e.altKey && /^[1-5]$/.test(e.key)) {
-			// Alt+1 through Alt+5 jump the current line straight to a
-			// specific type, instead of cycling through them one at a time.
+		} else if (
+			e.altKey &&
+			!e.ctrlKey &&
+			!e.metaKey &&
+			!e.shiftKey &&
+			numberKey
+		) {
+			// Alt/Option+1 through Alt/Option+5 jump to a specific type.
 			e.preventDefault();
-			b.dataset.t = TYPES[+e.key - 1];
+			b.dataset.t = TYPES[Number(numberKey[1]) - 1];
 			sty(b);
 			updateBar();
 			save();
@@ -3433,6 +3662,7 @@
 	const loadImportedText = (text) => {
 		const wiki = extractWikiSection(text);
 		const sp = splitTitlePage(wiki.screenplay);
+		const imported = splitDrafts(sp.body);
 		clearTimeout(timer);
 		timer = null;
 		saveRevision += 1;
@@ -3444,7 +3674,11 @@
 		renderWikiTabs();
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
-		render(parse(sp.body));
+		updatePrintFallbacks();
+		drafts = imported.drafts;
+		currentDraftIndex = imported.currentIndex;
+		render(parse(imported.body));
+		refreshDraftMenu();
 		const unresolvedReferences = applyScriptReferences(wikiReferences);
 		caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 
@@ -3488,7 +3722,7 @@
 		let head = "";
 		if (title) head += "Title: " + title + "\n";
 		if (author) head += "Author: " + author + "\n";
-		let contents = (head ? head + "\n" : "") + ser();
+		let contents = (head ? head + "\n" : "") + draftedBody();
 		if (wikiTabs.length || getWikiReferences().length) {
 			const section =
 				"/* SCREENRITE-WIKI v2\n" +
@@ -3616,6 +3850,7 @@
 			wikiReferences = [];
 			unresolvedWikiReferences = [];
 			renderWikiTabs();
+			updatePrintFallbacks();
 			render([]);
 			caret(ed.lastElementChild, 0);
 			updateBar();
@@ -3753,12 +3988,16 @@
 		}
 	}
 
+	const savedDrafts = splitDrafts(saved);
+	drafts = savedDrafts.drafts;
+	currentDraftIndex = savedDrafts.currentIndex;
 	titleEl.value = savedTitle;
 	authorEl.value = savedAuthor;
 	activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
 	renderWikiTabs();
-	render(parse(saved));
+	render(parse(savedDrafts.body));
 	unresolvedDraftReferences = applyScriptReferences(wikiReferences);
+	refreshDraftMenu();
 	ed.focus();
 	caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 	updateBar();
