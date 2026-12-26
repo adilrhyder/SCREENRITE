@@ -273,6 +273,22 @@
 		max-width: 100%;
 		overflow-wrap: anywhere;
 	}
+	#wikiTabs .wikiTabItem[hidden] {
+		display: none;
+	}
+	#viewAllWikiTabs {
+		border: 0;
+		padding: 0.25em 0.35em;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	#viewAllWikiTabs:hover,
+	#viewAllWikiTabs:focus-visible {
+		opacity: 1;
+	}
 	#wikiTabs button.wikiDeleteButton {
 		padding: 0.1em;
 		font-size: 9pt;
@@ -401,6 +417,209 @@
 	}
 	#deleteConfirmationActions button:hover,
 	#deleteConfirmationActions button:focus-visible {
+		opacity: 1;
+	}
+	#wikiReferenceDialog {
+		box-sizing: border-box;
+		width: min(30rem, calc(100vw - 2rem));
+		max-height: calc(100vh - 2rem);
+		overflow-y: auto;
+		padding: 1rem;
+		border: 1px solid #000;
+		background: #fff;
+		color: #000;
+		font:
+			10pt "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+	}
+	#wikiReferenceDialog::backdrop {
+		background: rgb(0 0 0 / 35%);
+	}
+	#wikiReferenceDialog form {
+		margin: 0;
+	}
+	#wikiReferenceTitle {
+		margin: 0 0 0.75em;
+		font-size: inherit;
+		font-weight: bold;
+	}
+	#wikiReferenceHelp,
+	#wikiReferenceEmpty {
+		margin: 0;
+	}
+	#wikiReferenceTree {
+		max-height: min(50vh, 20rem);
+		overflow-y: auto;
+		margin: 0.75em 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	#wikiReferenceTree[hidden],
+	#wikiReferenceEmpty[hidden],
+	.wikiReferenceEntries[hidden] {
+		display: none;
+	}
+	.wikiReferenceTab + .wikiReferenceTab {
+		margin-top: 0.25em;
+	}
+	.wikiReferenceTabToggle {
+		width: 100%;
+		border: 0;
+		padding: 0.3em 0.2em;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.wikiReferenceTabToggle::before {
+		content: "+ ";
+		opacity: 0.6;
+	}
+	.wikiReferenceTabToggle[aria-expanded="true"]::before {
+		content: "- ";
+	}
+	.wikiReferenceTabToggle:hover,
+	.wikiReferenceTabToggle:focus-visible,
+	.wikiReferenceEntry:hover,
+	.wikiReferenceEntry:focus-visible {
+		opacity: 1;
+	}
+	.wikiReferenceEntries {
+		max-height: min(35vh, 14rem);
+		overflow-y: auto;
+		margin: 0.15em 0 0.4em;
+		padding: 0 0 0 1.5em;
+		list-style: none;
+	}
+	.wikiReferenceNoEntries {
+		padding: 0.3em 0.2em;
+		opacity: 0.6;
+	}
+	.wikiReferenceEntry {
+		display: flex;
+		gap: 0.6em;
+		width: 100%;
+		border: 0;
+		padding: 0.25em 0.2em;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		opacity: 0.7;
+	}
+	.wikiReferenceEntry:focus-visible {
+		outline: 1px solid currentColor;
+		outline-offset: -1px;
+	}
+	.wikiReferenceEntry:disabled {
+		cursor: default;
+		opacity: 0.45;
+	}
+	.wikiReferenceNumber {
+		flex: none;
+	}
+	.wikiReferenceSnippet {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	#wikiReferenceActions {
+		display: flex;
+		justify-content: flex-end;
+		margin-top: 1em;
+	}
+	#wikiReferenceActions button {
+		border: 0;
+		padding: 0.25em 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	#wikiReferenceActions button:hover,
+	#wikiReferenceActions button:focus-visible {
+		opacity: 1;
+	}
+	#wikiTabPickerDialog {
+		box-sizing: border-box;
+		width: min(24rem, calc(100vw - 2rem));
+		max-height: calc(100vh - 2rem);
+		overflow-y: auto;
+		padding: 1rem;
+		border: 1px solid #000;
+		background: #fff;
+		color: #000;
+		font:
+			10pt "Courier Prime",
+			"Courier New",
+			Courier,
+			monospace;
+	}
+	#wikiTabPickerDialog::backdrop {
+		background: rgb(0 0 0 / 35%);
+	}
+	#wikiTabPickerDialog form {
+		margin: 0;
+	}
+	#wikiTabPickerTitle {
+		margin: 0 0 0.75em;
+		font-size: inherit;
+		font-weight: bold;
+	}
+	#wikiTabPickerHelp {
+		margin: 0;
+	}
+	#wikiTabPickerList {
+		display: flex;
+		flex-direction: column;
+		gap: 0.2em;
+		max-height: min(55vh, 22rem);
+		overflow-y: auto;
+		margin: 0.75em 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	#wikiTabPickerList button {
+		width: 100%;
+		border: 0;
+		padding: 0.3em 0.2em;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+		opacity: 0.7;
+	}
+	#wikiTabPickerList button:hover,
+	#wikiTabPickerList button:focus-visible {
+		opacity: 1;
+	}
+	#wikiTabPickerActions {
+		display: flex;
+		justify-content: flex-end;
+		margin-top: 1em;
+	}
+	#wikiTabPickerActions button {
+		border: 0;
+		padding: 0.25em 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+		opacity: 0.6;
+	}
+	#wikiTabPickerActions button:hover,
+	#wikiTabPickerActions button:focus-visible {
 		opacity: 1;
 	}
 	#wikiBlocks {
@@ -1150,6 +1369,9 @@
 	<div id="wikiHeader">
 		<img id="wikiLogo" src="header.png" alt="ScreenRite" />
 		<nav id="wikiTabs" role="tablist" aria-label="Wiki tabs"></nav>
+		<button id="viewAllWikiTabs" type="button" hidden>
+			View All Tabs
+		</button>
 		<div id="wikiActions">
 			<input
 				id="newWikiTab"
@@ -1173,6 +1395,39 @@
 		<div id="deleteConfirmationActions">
 			<button value="cancel" autofocus>Cancel</button>
 			<button value="delete">Delete</button>
+		</div>
+	</form>
+</dialog>
+<dialog
+	id="wikiReferenceDialog"
+	aria-labelledby="wikiReferenceTitle"
+	aria-describedby="wikiReferenceHelp"
+>
+	<form method="dialog">
+		<p id="wikiReferenceTitle">Create a Wiki reference</p>
+		<p id="wikiReferenceHelp">Choose a tab, then select an entry.</p>
+		<p id="wikiReferenceEmpty" hidden>
+			No Wiki tabs available. Create a tab and entry first.
+		</p>
+		<ul id="wikiReferenceTree" aria-label="Wiki tabs" hidden></ul>
+		<div id="wikiReferenceActions">
+			<button value="cancel">Cancel</button>
+		</div>
+	</form>
+</dialog>
+<dialog
+	id="wikiTabPickerDialog"
+	aria-labelledby="wikiTabPickerTitle"
+	aria-describedby="wikiTabPickerHelp"
+>
+	<form method="dialog">
+		<p id="wikiTabPickerTitle">View All Tabs</p>
+		<p id="wikiTabPickerHelp">
+			Select a tab to show it in place of the last visible tab.
+		</p>
+		<ul id="wikiTabPickerList" aria-label="Hidden Wiki tabs"></ul>
+		<div id="wikiTabPickerActions">
+			<button value="cancel">Cancel</button>
 		</div>
 	</form>
 </dialog>
@@ -1202,6 +1457,8 @@
 		KEY = "screenplay";
 	let wikiTabs = [],
 		activeWikiTab = "",
+		previousActiveWikiTab = "",
+		wikiTabDisplayOrder = [],
 		wikiReferences = [],
 		unresolvedWikiReferences = [],
 		collapsedWikiBlocks = new Set();
@@ -1772,6 +2029,9 @@
 		modeToggle = document.getElementById("modeToggle"),
 		wikiHeader = document.getElementById("wikiHeader"),
 		wikiTabsEl = document.getElementById("wikiTabs"),
+		viewAllWikiTabsButton = document.getElementById("viewAllWikiTabs"),
+		wikiTabPickerDialog = document.getElementById("wikiTabPickerDialog"),
+		wikiTabPickerList = document.getElementById("wikiTabPickerList"),
 		wikiEmpty = document.getElementById("wikiEmpty"),
 		wikiBlocksEl = document.getElementById("wikiBlocks"),
 		addWikiElementButton = document.getElementById("addWikiElement");
@@ -1890,6 +2150,12 @@
 	});
 	const currentWikiTab = () =>
 		wikiTabs.find((tab) => tab.id === activeWikiTab) || null;
+	const activateWikiTab = (tabId) => {
+		if (activeWikiTab !== tabId) {
+			previousActiveWikiTab = activeWikiTab;
+			activeWikiTab = tabId;
+		}
+	};
 	const newWikiTabInput = document.getElementById("newWikiTab");
 	const deleteConfirmationDialog = document.getElementById(
 			"deleteConfirmationDialog",
@@ -2145,7 +2411,7 @@
 					: "";
 				askForDeleteConfirmation(
 					"Delete entry?",
-					`Are you sure you want to delete entry ${block.index}?${referenceWarning}`,
+					`Are you sure you want to delete this entry?${referenceWarning}`,
 					() => {
 						removeWikiReferenceMarks(tab.id, block.id);
 						unresolvedWikiReferences =
@@ -2207,7 +2473,7 @@
 	const deleteWikiTab = (tab) => {
 		askForDeleteConfirmation(
 			"Delete tab?",
-			`Are you sure you want to delete the "${tab.name}" tab?`,
+			`Are you sure you want to delete this tab?`,
 			() => {
 				removeWikiReferenceMarks(tab.id);
 				unresolvedWikiReferences = unresolvedWikiReferences.filter(
@@ -2215,8 +2481,18 @@
 				);
 				wikiReferences = collectScriptReferences();
 				wikiTabs = wikiTabs.filter((item) => item !== tab);
-				if (activeWikiTab === tab.id)
-					activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
+				if (activeWikiTab === tab.id) {
+					const previousTab = wikiTabs.find(
+						(item) => item.id === previousActiveWikiTab,
+					);
+					activeWikiTab = previousTab
+						? previousTab.id
+						: wikiTabs[0]
+							? wikiTabs[0].id
+							: "";
+					previousActiveWikiTab = "";
+				} else if (previousActiveWikiTab === tab.id)
+					previousActiveWikiTab = "";
 				renderWikiTabs();
 				save();
 				const activeTabButton = wikiTabsEl.querySelector(
@@ -2230,11 +2506,13 @@
 	const createWikiTabButton = (tab) => {
 		const tabItem = document.createElement("span");
 		tabItem.className = "wikiTabItem";
+		tabItem.dataset.tabId = tab.id;
 		tabItem.setAttribute("role", "presentation");
 
 		const button = document.createElement("button");
 		button.type = "button";
 		button.role = "tab";
+		button.dataset.tabId = tab.id;
 		button.textContent = tab.name;
 		button.setAttribute(
 			"aria-selected",
@@ -2246,7 +2524,7 @@
 				beginWikiTabRename(tab, button, event);
 				return;
 			}
-			activeWikiTab = tab.id;
+			activateWikiTab(tab.id);
 			renderWikiTabs();
 		});
 
@@ -2301,6 +2579,7 @@
 				deleteButton.title = `Delete ${tab.name} tab`;
 				renderWikiBlocks();
 				refreshReferenceTitles();
+				updateWikiTabVisibility();
 				save();
 			}
 		};
@@ -2366,18 +2645,136 @@
 		selection.removeAllRanges();
 		selection.addRange(range);
 	};
+	const swapWikiTabDisplayOrder = (firstTabId, secondTabId) => {
+		const firstIndex = wikiTabDisplayOrder.indexOf(firstTabId);
+		const secondIndex = wikiTabDisplayOrder.indexOf(secondTabId);
+		if (firstIndex < 0 || secondIndex < 0) return;
+		[wikiTabDisplayOrder[firstIndex], wikiTabDisplayOrder[secondIndex]] = [
+			wikiTabDisplayOrder[secondIndex],
+			wikiTabDisplayOrder[firstIndex],
+		];
+	};
+	const measureWikiTabRows = (items) => {
+		let row = 0,
+			rowCenter = -Infinity;
+		return items.map((item) => {
+			const { top, bottom } = item.getBoundingClientRect();
+			const center = (top + bottom) / 2;
+			if (row === 0 || Math.abs(center - rowCenter) > 1) {
+				row += 1;
+				rowCenter = center;
+			}
+			return { item, row };
+		});
+	};
+	const updateWikiTabVisibility = () => {
+		let items = Array.from(wikiTabsEl.children);
+		items.forEach((item) => (item.hidden = false));
+		if (!items.length || !wikiTabsEl.getBoundingClientRect().width) {
+			viewAllWikiTabsButton.hidden = true;
+			return;
+		}
+
+		let rows = measureWikiTabRows(items);
+		for (let attempt = 0; attempt < items.length; attempt += 1) {
+			const activeRow = rows.find(
+				({ item }) => item.dataset.tabId === activeWikiTab,
+			);
+			if (!activeRow || activeRow.row <= 3) break;
+			const replacement = rows.find(({ row }) => row === 3);
+			if (!replacement) break;
+			swapWikiTabDisplayOrder(
+				activeWikiTab,
+				replacement.item.dataset.tabId,
+			);
+			const itemsById = new Map(
+				items.map((item) => [item.dataset.tabId, item]),
+			);
+			wikiTabsEl.replaceChildren(
+				...wikiTabDisplayOrder.map((tabId) => itemsById.get(tabId)),
+			);
+			items = Array.from(wikiTabsEl.children);
+			rows = measureWikiTabRows(items);
+		}
+
+		for (const { item, row } of rows) item.hidden = row > 3;
+		viewAllWikiTabsButton.hidden = !rows.some(({ row }) => row > 3);
+	};
 	const renderWikiTabs = () => {
-		if (!wikiTabs.some((tab) => tab.id === activeWikiTab))
+		if (!wikiTabs.some((tab) => tab.id === activeWikiTab)) {
 			activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
-		wikiTabsEl.replaceChildren(...wikiTabs.map(createWikiTabButton));
+			if (!wikiTabs.some((tab) => tab.id === previousActiveWikiTab))
+				previousActiveWikiTab = "";
+		}
+		const tabsById = new Map(wikiTabs.map((tab) => [tab.id, tab]));
+		const validTabIds = new Set(tabsById.keys());
+		wikiTabDisplayOrder = wikiTabDisplayOrder.filter((tabId) =>
+			validTabIds.has(tabId),
+		);
+		const orderedTabIds = new Set(wikiTabDisplayOrder);
+		for (const tab of wikiTabs) {
+			if (!orderedTabIds.has(tab.id)) {
+				wikiTabDisplayOrder.push(tab.id);
+				orderedTabIds.add(tab.id);
+			}
+		}
+		wikiTabsEl.replaceChildren(
+			...wikiTabDisplayOrder.map((tabId) =>
+				createWikiTabButton(tabsById.get(tabId)),
+			),
+		);
+		updateWikiTabVisibility();
 		renderWikiBlocks();
 		refreshReferenceTitles();
 	};
+	new ResizeObserver(updateWikiTabVisibility).observe(wikiTabsEl);
+	window.addEventListener("resize", updateWikiTabVisibility);
+	viewAllWikiTabsButton.addEventListener("click", () => {
+		updateWikiTabVisibility();
+		const hiddenTabs = Array.from(wikiTabsEl.children)
+			.filter((item) => item.hidden)
+			.map((item) =>
+				wikiTabs.find((tab) => tab.id === item.dataset.tabId),
+			)
+			.filter(Boolean);
+		wikiTabPickerList.replaceChildren(
+			...hiddenTabs.map((tab) => {
+				const item = document.createElement("li");
+				const button = document.createElement("button");
+				button.type = "button";
+				button.textContent = tab.name;
+				button.addEventListener("click", () => {
+					const visibleItems = Array.from(
+						wikiTabsEl.querySelectorAll(".wikiTabItem"),
+					).filter((tabItem) => !tabItem.hidden);
+					const replacement = visibleItems[visibleItems.length - 1];
+					if (replacement)
+						swapWikiTabDisplayOrder(
+							tab.id,
+							replacement.dataset.tabId,
+						);
+					activateWikiTab(tab.id);
+					wikiTabPickerDialog.close("select");
+					renderWikiTabs();
+					const selectedTab = Array.from(
+						wikiTabsEl.querySelectorAll('[role="tab"]'),
+					).find((button) => button.dataset.tabId === tab.id);
+					if (selectedTab) selectedTab.focus();
+				});
+				item.append(button);
+				return item;
+			}),
+		);
+		wikiTabPickerDialog.showModal();
+		const firstTab = wikiTabPickerList.querySelector("button");
+		if (firstTab) firstTab.focus();
+	});
 	const setWikiMode = (enabled) => {
 		document.body.classList.toggle("wiki-mode", enabled);
 		modeToggle.textContent = enabled ? "Script" : "Wiki";
 		sceneIndex.hidden = true;
 		indexToggle.setAttribute("aria-expanded", "false");
+		if (enabled) requestAnimationFrame(updateWikiTabVisibility);
 		if (enabled) {
 			for (const editor of wikiBlocksEl.querySelectorAll(
 				"textarea:not([hidden])",
@@ -2404,7 +2801,7 @@
 		}
 		const tab = { id: createWikiId(), name, blocks: [] };
 		wikiTabs.push(tab);
-		activeWikiTab = tab.id;
+		activateWikiTab(tab.id);
 		newWikiTabInput.value = "";
 		renderWikiTabs();
 		save();
@@ -2432,21 +2829,118 @@
 		while (line && line.parentNode !== ed) line = line.parentElement;
 		return line && line.parentNode === ed ? line : null;
 	};
-	const referenceFromInput = (value) => {
-		const separator = value.lastIndexOf(":");
-		if (separator <= 0) return null;
-		const tabName = value.slice(0, separator).trim();
-		const elementIndex = Number(value.slice(separator + 1).trim());
-		if (!tabName || !Number.isInteger(elementIndex) || elementIndex < 1)
-			return null;
-		const tab = wikiTabs.find(
-			(item) => item.name.toLowerCase() === tabName.toLowerCase(),
-		);
-		const block =
-			tab && tab.blocks.find((item) => item.index === elementIndex);
-		return block && block.text.trim() ? { tab, block } : null;
+	const wikiReferenceDialog = document.getElementById("wikiReferenceDialog"),
+		wikiReferenceTree = document.getElementById("wikiReferenceTree"),
+		wikiReferenceEmpty = document.getElementById("wikiReferenceEmpty");
+	let pendingWikiReferenceRange = null;
+	const wikiReferenceSnippet = (text) => {
+		const words = text.trim().split(/\s+/).filter(Boolean);
+		if (!words.length) return "No text yet";
+		return `${words.slice(0, 5).join(" ")}${words.length > 5 ? "…" : ""}`;
 	};
+	const addWikiReference = (range, tab, block) => {
+		if (!block.text.trim()) {
+			setSaveStatus("An empty Wiki entry cannot be referenced");
+			return;
+		}
+		const link = document.createElement("a");
+		link.href = "#";
+		link.className = "wikiReference";
+		link.dataset.tabId = tab.id;
+		link.dataset.blockId = block.id;
+		link.title = `Open ${tab.name}:${block.index}`;
+		try {
+			range.surroundContents(link);
+		} catch (error) {
+			console.error("Could not create the screenplay reference:", error);
+			setSaveStatus("Could not create the reference", String(error));
+			return;
+		}
+		save();
+	};
+	const renderWikiReferenceTree = () => {
+		wikiReferenceTree.replaceChildren();
+		const hasTabs = wikiTabs.length > 0;
+		wikiReferenceTree.hidden = !hasTabs;
+		wikiReferenceEmpty.hidden = hasTabs;
+		if (!hasTabs) return;
+
+		wikiTabs.forEach((tab, tabIndex) => {
+			const item = document.createElement("li");
+			item.className = "wikiReferenceTab";
+
+			const toggle = document.createElement("button");
+			toggle.type = "button";
+			toggle.className = "wikiReferenceTabToggle";
+			toggle.textContent = tab.name;
+			toggle.setAttribute("aria-expanded", "false");
+
+			const entries = document.createElement("ul");
+			entries.id = `wikiReferenceEntries-${tabIndex}`;
+			entries.className = "wikiReferenceEntries";
+			entries.hidden = true;
+			toggle.setAttribute("aria-controls", entries.id);
+			toggle.addEventListener("click", () => {
+				const expanded = toggle.getAttribute("aria-expanded") !== "true";
+				toggle.setAttribute("aria-expanded", String(expanded));
+				entries.hidden = !expanded;
+			});
+
+			if (!tab.blocks.length) {
+				const emptyEntry = document.createElement("li");
+				emptyEntry.className = "wikiReferenceNoEntries";
+				emptyEntry.textContent = "No entries in this tab.";
+				entries.append(emptyEntry);
+			} else {
+				for (const block of tab.blocks) {
+					const entry = document.createElement("li");
+					const button = document.createElement("button");
+					const snippet = wikiReferenceSnippet(block.text);
+					button.type = "button";
+					button.className = "wikiReferenceEntry";
+					button.disabled = !block.text.trim();
+					button.setAttribute(
+						"aria-label",
+						`Entry ${block.index}: ${snippet}`,
+					);
+
+					const number = document.createElement("span");
+					number.className = "wikiReferenceNumber";
+					number.textContent = `${block.index}.`;
+					const text = document.createElement("span");
+					text.className = "wikiReferenceSnippet";
+					text.textContent = snippet;
+					button.append(number, text);
+					button.addEventListener("click", () => {
+						const range = pendingWikiReferenceRange;
+						if (!range || !block.text.trim()) return;
+						pendingWikiReferenceRange = null;
+						wikiReferenceDialog.close("select");
+						addWikiReference(range, tab, block);
+					});
+					entry.append(button);
+					entries.append(entry);
+				}
+			}
+
+			item.append(toggle, entries);
+			wikiReferenceTree.append(item);
+		});
+	};
+	const openWikiReferenceDialog = (range) => {
+		pendingWikiReferenceRange = range;
+		renderWikiReferenceTree();
+		wikiReferenceDialog.showModal();
+		const firstTab = wikiReferenceTree.querySelector(
+			".wikiReferenceTabToggle",
+		);
+		if (firstTab) firstTab.focus();
+	};
+	wikiReferenceDialog.addEventListener("close", () => {
+		pendingWikiReferenceRange = null;
+	});
 	const createWikiReference = () => {
+		if (wikiReferenceDialog.open || deleteConfirmationDialog.open) return;
 		const selection = getSelection();
 		const range =
 			selection && !selection.isCollapsed
@@ -2479,30 +2973,7 @@
 			setSaveStatus("The selection already contains a Wiki reference");
 			return;
 		}
-		const enteredReference = prompt(
-			"Enter a Wiki reference (TabName:Index):",
-			"",
-		);
-		if (enteredReference === null) return;
-		const target = referenceFromInput(enteredReference.trim());
-		if (!target) {
-			setSaveStatus("Wiki entry not found; use TabName:Index");
-			return;
-		}
-		const link = document.createElement("a");
-		link.href = "#";
-		link.className = "wikiReference";
-		link.dataset.tabId = target.tab.id;
-		link.dataset.blockId = target.block.id;
-		link.title = `Open ${target.tab.name}:${target.block.index}`;
-		try {
-			range.surroundContents(link);
-		} catch (error) {
-			console.error("Could not create the screenplay reference:", error);
-			setSaveStatus("Could not create the reference", String(error));
-			return;
-		}
-		save();
+		openWikiReferenceDialog(range);
 	};
 	ed.addEventListener("click", (event) => {
 		const target =
@@ -2520,7 +2991,7 @@
 			return;
 		}
 		collapsedWikiBlocks.delete(block.id);
-		activeWikiTab = tab.id;
+		activateWikiTab(tab.id);
 		renderWikiTabs();
 		setWikiMode(true);
 		requestAnimationFrame(() => {
@@ -2966,6 +3437,8 @@
 		timer = null;
 		saveRevision += 1;
 		wikiTabs = wiki.tabs;
+		wikiTabDisplayOrder = [];
+		previousActiveWikiTab = "";
 		wikiReferences = wiki.references;
 		activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
 		renderWikiTabs();
@@ -3137,7 +3610,9 @@
 			titleEl.value = "";
 			authorEl.value = "";
 			wikiTabs = [];
+			wikiTabDisplayOrder = [];
 			activeWikiTab = "";
+			previousActiveWikiTab = "";
 			wikiReferences = [];
 			unresolvedWikiReferences = [];
 			renderWikiTabs();
