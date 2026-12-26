@@ -119,6 +119,10 @@
 		color: inherit;
 		opacity: 0.35;
 	}
+	#titlePrintFallback,
+	#authorPrintFallback {
+		display: none;
+	}
 	#saveStatus {
 		font-size: 7pt;
 		opacity: 0.5;
@@ -452,7 +456,7 @@
 
 	/* #bar-row is the row of five words: Scene, Action, Character,
 	    Dialogue, Transition — a legend showing which type the current
-	    line is, and a reminder of the Alt+1 through Alt+5 shortcuts that
+	    line is, and a reminder of the Alt/Option+1 through Alt/Option+5 shortcuts that
 	    jump straight to each one. */
 	#bar-row {
 		display: flex;
@@ -471,7 +475,7 @@
 		display: block;
 		font-size: 8pt;
 		margin-top: 0.2em;
-	} /* the small "Alt+1" label under each word */
+	} /* the small shortcut label under each word */
 
 	/* The small reminder below the row: "TAB TO CYCLE TYPE". */
 	#edge {
@@ -609,6 +613,16 @@
 			width: 100%;
 			text-align: center;
 		}
+		#titlepage.printMissingTitle #title,
+		#titlepage.printMissingAuthor #author {
+			display: none;
+		}
+		#titlepage.printMissingTitle #titlePrintFallback {
+			display: block;
+			font-size: 16pt;
+			text-transform: uppercase;
+			letter-spacing: 0.04em;
+		}
 		#titlepage input#title {
 			font-size: 16pt;
 			text-transform: uppercase;
@@ -616,6 +630,11 @@
 		}
 		#byline {
 			margin-top: 0.8em;
+		}
+		#titlepage.printMissingAuthor #authorPrintFallback {
+			display: block;
+			width: 60%;
+			margin: 0.3em auto 0;
 		}
 		#pageCount,
 		#saveStatus,
@@ -755,6 +774,7 @@
 		placeholder="Title here..."
 		autocomplete="off"
 	/>
+	<span id="titlePrintFallback">Untitled</span>
 	<div id="byline">
 		by
 		<input
@@ -763,6 +783,7 @@
 			placeholder="your name here..."
 			autocomplete="off"
 		/>
+		<span id="authorPrintFallback">Alan Smithee</span>
 	</div>
 	<div id="draftControls">
 		<button
@@ -832,8 +853,8 @@
 	<!-- The five element types. Each carries a data-t attribute (short
        for "data-type") naming that type; the JavaScript uses this to
        know which word to bold when it's the current line's type, and
-       which type an Alt+N shortcut should switch to. The small
-       <span class="key"> inside each one is just the "Alt+N" label
+       which type an Alt/Option+N shortcut should switch to. The small
+       <span class="key"> inside each one is the shortcut label
        shown underneath its name. -->
 	<div id="full-bar-row">
 		<img id="brandLogo" src="header.png" alt="ScreenRite" />
@@ -1232,6 +1253,16 @@
    Character / Dialogue / Transition) in sync with whatever line type
    the cursor is currently sitting in, bolding the current one. */
 	const bar = document.getElementById("bar-row");
+	const platform =
+		(navigator.userAgentData && navigator.userAgentData.platform) ||
+		navigator.platform ||
+		navigator.userAgent;
+	const shortcutModifier = /mac|iphone|ipad|ipod/i.test(platform)
+		? "Option"
+		: "Alt";
+	Array.from(bar.querySelectorAll(".key")).forEach((label, index) => {
+		label.textContent = `${shortcutModifier}+${index + 1}`;
+	});
 	const updateBar = () => {
 		const b = cur();
 		if (!b) return;
@@ -1250,11 +1281,22 @@
 	// them up again and again.
 	const titleEl = document.getElementById("title"),
 		authorEl = document.getElementById("author"),
+		titlePageEl = document.getElementById("titlepage"),
 		pageCountEl = document.getElementById("pageCount"),
 		indexToggle = document.getElementById("indexToggle"),
 		sceneIndex = document.getElementById("sceneIndex"),
 		draftToggle = document.getElementById("draftToggle"),
 		draftMenu = document.getElementById("draftMenu");
+	const updatePrintFallbacks = () => {
+		titlePageEl.classList.toggle(
+			"printMissingTitle",
+			!titleEl.value.trim(),
+		);
+		titlePageEl.classList.toggle(
+			"printMissingAuthor",
+			!authorEl.value.trim(),
+		);
+	};
 	let drafts = [{ name: "Draft 1", body: "" }],
 		currentDraftIndex = 0;
 	const splitDrafts = (text) => {
@@ -1625,8 +1667,14 @@
 	// Also save right away if the page is about to be closed or
 	// navigated away from, so nothing typed in the last 400ms is lost.
 	addEventListener("pagehide", () => flush());
-	titleEl.addEventListener("input", save);
-	authorEl.addEventListener("input", save);
+	titleEl.addEventListener("input", () => {
+		updatePrintFallbacks();
+		save();
+	});
+	authorEl.addEventListener("input", () => {
+		updatePrintFallbacks();
+		save();
+	});
 
 	const draftedBody = () => {
 		const body = ser();
@@ -1644,13 +1692,14 @@
    Listens for keystrokes and typing inside the screenplay editor
    (#ed) and decides what should happen for each one. Ordinary
    typing is left to the browser to handle normally; only certain
-   special keys (Tab, Alt+1..5, Enter, Backspace, Delete) are
+   special keys (Tab, Alt/Option+1..5, Enter, Backspace, Delete) are
    intercepted here, to give them screenplay-specific behavior
    instead of their usual plain-text behavior. */
 	ed.addEventListener("keydown", (e) => {
 		const b = cur();
 		if (!b) return; // which line is the cursor in?
 		const sel = getSelection();
+		const numberKey = /^Digit([1-5])$/.exec(e.code);
 
 		if (e.key === "Tab") {
 			// Tab (or Shift+Tab) cycles the current line forward (or
@@ -1668,11 +1717,16 @@
 			sty(b);
 			updateBar();
 			save();
-		} else if (e.altKey && /^[1-5]$/.test(e.key)) {
-			// Alt+1 through Alt+5 jump the current line straight to a
-			// specific type, instead of cycling through them one at a time.
+		} else if (
+			e.altKey &&
+			!e.ctrlKey &&
+			!e.metaKey &&
+			!e.shiftKey &&
+			numberKey
+		) {
+			// Alt/Option+1 through Alt/Option+5 jump to a specific type.
 			e.preventDefault();
-			b.dataset.t = TYPES[+e.key - 1];
+			b.dataset.t = TYPES[Number(numberKey[1]) - 1];
 			sty(b);
 			updateBar();
 			save();
@@ -1856,6 +1910,7 @@
 		saveRevision += 1;
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
+		updatePrintFallbacks();
 		drafts = imported.drafts;
 		currentDraftIndex = imported.currentIndex;
 		render(parse(imported.body));
@@ -2008,6 +2063,7 @@
 			saveRevision += 1;
 			titleEl.value = "";
 			authorEl.value = "";
+			updatePrintFallbacks();
 			render([]);
 			caret(ed.lastElementChild, 0);
 			updateBar();
@@ -2134,6 +2190,7 @@
 	currentDraftIndex = savedDrafts.currentIndex;
 	titleEl.value = savedTitle;
 	authorEl.value = savedAuthor;
+	updatePrintFallbacks();
 	render(parse(savedDrafts.body));
 	refreshDraftMenu();
 	ed.focus();
