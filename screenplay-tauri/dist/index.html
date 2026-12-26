@@ -150,10 +150,25 @@
 		pointer-events: auto;
 		background: transparent;
 		border: 0;
-		padding: 0.3em 0.3em 0.3em 0;
+		padding: 0em 0.3em 0.3em 0;
 		color: inherit;
 		font: inherit;
-		font-size: 11pt;
+		font-size: 9pt;
+		text-align: left;
+		line-height: 1;
+		text-decoration: underline;
+		text-underline-offset: 0.15em;
+		cursor: pointer;
+		opacity: 0.5;
+	}
+	#versionToggle {
+		pointer-events: auto;
+		background: transparent;
+		border: 0;
+		padding: 1em 0.3em 0.3em 0;
+		color: inherit;
+		font: inherit;
+		font-size: 9.5pt;
 		text-align: left;
 		line-height: 1;
 		text-decoration: underline;
@@ -163,7 +178,8 @@
 	}
 	#autosaveToggle:hover,
 	#typingFeedbackToggle:hover,
-	#indexToggle:hover {
+	#indexToggle:hover,
+	#versionToggle:hover {
 		opacity: 1;
 	}
 	#pageCount {
@@ -172,21 +188,23 @@
 		margin-left: 0.02in;
 		background: transparent;
 		border: 0;
-		padding: 0.5em 0.3em 0.3em 0;
+		/* padding: 0em 0em 0em 0; */
 		color: inherit;
 		font: inherit;
-		font-size: 11pt;
+		font-size: 9pt;
 		text-align: left;
 		line-height: 1;
 		text-underline-offset: 0.15em;
 		opacity: 0.5;
 	}
-	#indexControls {
+	#indexControls,
+	#versionControls {
 		position: relative;
 		align-self: flex-start;
 		margin-left: 0.02in;
 	}
-	#sceneIndex {
+	#sceneIndex,
+	#versionMenu {
 		position: absolute;
 		top: calc(100% + 0.3em);
 		left: 0;
@@ -201,10 +219,18 @@
 		background: #fff;
 		pointer-events: auto;
 	}
-	#sceneIndex[hidden] {
+	#sceneIndex {
+		width: 26rem;
+	}
+	#versionMenu {
+		width: 15rem;
+	}
+	#sceneIndex[hidden],
+	#versionMenu[hidden] {
 		display: none;
 	}
-	#sceneIndex button {
+	#sceneIndex button,
+	#versionMenu button {
 		display: block;
 		width: 100%;
 		border: 0;
@@ -218,8 +244,18 @@
 		cursor: pointer;
 	}
 	#sceneIndex button:hover,
-	#sceneIndex button:focus-visible {
+	#sceneIndex button:focus-visible,
+	#versionMenu button:hover,
+	#versionMenu button:focus-visible {
 		background: #eee;
+	}
+	#versionMenu button[aria-current="true"] {
+		font-weight: bold;
+	}
+	#versionMenu .createVersion {
+		margin-top: 0.35em;
+		border-top: 1px solid #000;
+		padding-top: 0.6em;
 	}
 	#sceneIndex .empty {
 		padding: 0.3em 0.4em;
@@ -399,9 +435,9 @@
 	}
 	#brandLogo {
 		display: block;
-		width: 160px;
+		width: 230px;
 		height: auto;
-		margin: 1em auto 1.1em;
+		margin: 1em auto 1em;
 	}
 
 	/* #full-bar-row groups the logo, bar-row, and edge so they can be
@@ -584,7 +620,8 @@
 		#pageCount,
 		#saveStatus,
 		#autosaveToggle,
-		#indexControls {
+		#indexControls,
+		#versionControls {
 			display: none;
 		}
 
@@ -726,6 +763,17 @@
 			placeholder="your name here..."
 			autocomplete="off"
 		/>
+	</div>
+	<div id="versionControls">
+		<button
+			id="versionToggle"
+			type="button"
+			aria-expanded="false"
+			aria-controls="versionMenu"
+		>
+			Version 1
+		</button>
+		<nav id="versionMenu" aria-label="Script versions" hidden></nav>
 	</div>
 	<div id="pageCount"></div>
 	<div id="indexControls">
@@ -1204,7 +1252,58 @@
 		authorEl = document.getElementById("author"),
 		pageCountEl = document.getElementById("pageCount"),
 		indexToggle = document.getElementById("indexToggle"),
-		sceneIndex = document.getElementById("sceneIndex");
+		sceneIndex = document.getElementById("sceneIndex"),
+		versionToggle = document.getElementById("versionToggle"),
+		versionMenu = document.getElementById("versionMenu");
+	let versions = [{ name: "Version 1", body: "" }],
+		currentVersionIndex = 0;
+	const splitVersions = (text) => {
+		const marker = /\n\n\/\* SCREENRITE VERSIONS\n([\s\S]*?)\n\*\/\s*$/.exec(
+			text,
+		);
+		if (!marker)
+			return {
+				body: text,
+				versions: [{ name: "Version 1", body: text }],
+				currentIndex: 0,
+			};
+
+		let metadata;
+		try {
+			metadata = JSON.parse(marker[1]);
+		} catch (error) {
+			throw new Error("The Fountain file contains invalid version data.", {
+				cause: error,
+			});
+		}
+		const body = text.slice(0, marker.index);
+		if (
+			!metadata ||
+			!Number.isInteger(metadata.current) ||
+			!Array.isArray(metadata.versions) ||
+			metadata.current < 0 ||
+			metadata.current >= metadata.versions.length ||
+			metadata.versions.some(
+				(version, index) =>
+					!version ||
+					typeof version.name !== "string" ||
+					!version.name.trim() ||
+					(index === metadata.current
+						? version.body !== null
+						: typeof version.body !== "string"),
+			)
+		)
+			throw new Error("The Fountain file contains invalid version data.");
+
+		return {
+			body,
+			currentIndex: metadata.current,
+			versions: metadata.versions.map((version, index) => ({
+				name: version.name,
+				body: index === metadata.current ? body : version.body,
+			})),
+		};
+	};
 	// Match US Letter with the existing one-inch @page margins.
 	const PRINT_PAGE_WIDTH = 8.5 * 96,
 		PRINTABLE_PAGE_HEIGHT = 9 * 96,
@@ -1294,6 +1393,55 @@
 			}),
 		);
 	};
+	const refreshVersionMenu = () => {
+		versionToggle.textContent = versions[currentVersionIndex].name;
+		versionMenu.replaceChildren(
+			...versions.map((version, index) => {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.textContent = version.name;
+				if (index === currentVersionIndex)
+					button.setAttribute("aria-current", "true");
+				button.addEventListener("click", () => {
+					if (index !== currentVersionIndex) {
+						versions[currentVersionIndex].body = ser();
+						currentVersionIndex = index;
+						render(parse(versions[currentVersionIndex].body));
+						caret(
+							ed.lastElementChild,
+							ed.lastElementChild.textContent.length,
+						);
+						updateBar();
+						save();
+					}
+					versionMenu.hidden = true;
+					versionToggle.setAttribute("aria-expanded", "false");
+					refreshVersionMenu();
+				});
+				return button;
+			}),
+			(() => {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = "createVersion";
+				button.textContent = "New version";
+				button.addEventListener("click", () => {
+					const body = ser();
+					versions[currentVersionIndex].body = body;
+					versions.push({
+						name: `Version ${versions.length + 1}`,
+						body,
+					});
+					currentVersionIndex = versions.length - 1;
+					versionMenu.hidden = true;
+					versionToggle.setAttribute("aria-expanded", "false");
+					refreshVersionMenu();
+					save();
+				});
+				return button;
+			})(),
+		);
+	};
 	// Rebuild the scene list only when a scene or the editor's line structure changes.
 	new MutationObserver((records) => {
 		const scenesChanged = records.some((record) => {
@@ -1321,8 +1469,21 @@
 	indexToggle.addEventListener("click", () => {
 		sceneIndex.hidden = !sceneIndex.hidden;
 		indexToggle.setAttribute("aria-expanded", String(!sceneIndex.hidden));
+		if (!sceneIndex.hidden) {
+			versionMenu.hidden = true;
+			versionToggle.setAttribute("aria-expanded", "false");
+		}
 	});
 	refreshSceneIndex();
+	versionToggle.addEventListener("click", () => {
+		versionMenu.hidden = !versionMenu.hidden;
+		versionToggle.setAttribute("aria-expanded", String(!versionMenu.hidden));
+		if (!versionMenu.hidden) {
+			sceneIndex.hidden = true;
+			indexToggle.setAttribute("aria-expanded", "false");
+		}
+	});
+	refreshVersionMenu();
 
 	/* ---------- autosave ----------
    Keep a local recovery draft, and in the desktop app also save to
@@ -1392,7 +1553,7 @@
 	};
 	const saveLocalDraft = () => {
 		try {
-			localStorage.setItem(KEY, ser());
+			localStorage.setItem(KEY, versionedBody());
 			localStorage.setItem(KEY + ":title", titleEl.value);
 			localStorage.setItem(KEY + ":author", authorEl.value);
 			localStorageSaveError = "";
@@ -1464,6 +1625,18 @@
 	addEventListener("pagehide", () => flush());
 	titleEl.addEventListener("input", save);
 	authorEl.addEventListener("input", save);
+
+	const versionedBody = () => {
+		const body = ser();
+		const metadata = {
+			current: currentVersionIndex,
+			versions: versions.map((version, index) => ({
+				name: version.name,
+				body: index === currentVersionIndex ? null : version.body,
+			})),
+		};
+		return `${body}\n\n/* SCREENRITE VERSIONS\n${JSON.stringify(metadata)}\n*/`;
+	};
 
 	/* ---------- editing ----------
    Listens for keystrokes and typing inside the screenplay editor
@@ -1675,12 +1848,16 @@
 	});
 	const loadImportedText = (text) => {
 		const sp = splitTitlePage(text);
+		const imported = splitVersions(sp.body);
 		clearTimeout(timer);
 		timer = null;
 		saveRevision += 1;
 		titleEl.value = sp.title;
 		authorEl.value = sp.author;
-		render(parse(sp.body));
+		versions = imported.versions;
+		currentVersionIndex = imported.currentIndex;
+		render(parse(imported.body));
+		refreshVersionMenu();
 		caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 
 		if (!autosaveEnabled) {
@@ -1698,7 +1875,11 @@
 	picker.onchange = async () => {
 		const f = picker.files[0];
 		if (!f) return; // the picker may have been cancelled
-		loadImportedText(await f.text());
+		try {
+			loadImportedText(await f.text());
+		} catch (error) {
+			reportImportError(error);
+		}
 	};
 
 	/* ---------- export ----------
@@ -1715,7 +1896,7 @@
 		let head = "";
 		if (title) head += "Title: " + title + "\n";
 		if (author) head += "Author: " + author + "\n";
-		return (head ? head + "\n" : "") + ser();
+		return (head ? head + "\n" : "") + versionedBody();
 	};
 
 	// Work out a sensible file name: the title field if one was given,
@@ -1946,9 +2127,13 @@
 		}
 	}
 
+	const savedVersions = splitVersions(saved);
+	versions = savedVersions.versions;
+	currentVersionIndex = savedVersions.currentIndex;
 	titleEl.value = savedTitle;
 	authorEl.value = savedAuthor;
-	render(parse(saved));
+	render(parse(savedVersions.body));
+	refreshVersionMenu();
 	ed.focus();
 	caret(ed.lastElementChild, ed.lastElementChild.textContent.length);
 	updateBar();

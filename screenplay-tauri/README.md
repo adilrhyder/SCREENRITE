@@ -91,6 +91,11 @@ actually send to someone else to install the app on their own PC.
   controls both local draft and file autosaving, and its setting is
   remembered between launches. Browser imports use the browser picker
   and do not provide a disk path.
+- **Script versions.** Use the Version menu beneath the author field to
+  switch between saved versions or create a new copy of the current
+  script. All versions are kept in the same Fountain file; the active
+  script remains standard Fountain text and the other versions are
+  stored in a Fountain boneyard block.
 - **A frameless window.** It currently keeps the plain Windows title
   bar (just the title, minimize/maximize/close — no menu, no toolbar).
   Removing that too, so the page's own black-on-white design goes all
