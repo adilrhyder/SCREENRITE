@@ -120,11 +120,18 @@
 		opacity: 0.35;
 	}
 	#saveStatus {
+		position: absolute;
+		top: calc(100% + 0.1em);
+		left: 0;
+		right: 0;
 		font-size: 7pt;
 		opacity: 0.5;
-		white-space: nowrap;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		text-align: center;
 	}
 	#saveControls {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -311,6 +318,10 @@
 		text-underline-offset: 0.2em;
 		opacity: 1;
 	}
+	#wikiTabs button[contenteditable="true"]:focus {
+		outline: none;
+		box-shadow: none;
+	}
 	#wikiActions {
 		display: grid;
 		grid-template-columns: max-content max-content;
@@ -342,6 +353,27 @@
 		gap: 1em;
 		margin-bottom: 0.3em;
 	}
+	.wikiBlockToggle {
+		border: 0;
+		padding: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		cursor: pointer;
+	}
+	.wikiBlockToggle::before {
+		content: "+ ";
+		opacity: 0.6;
+	}
+	.wikiBlockToggle[aria-expanded="true"]::before {
+		content: "- ";
+	}
+	.wikiBlockToggle:focus-visible {
+		outline: 1px solid currentColor;
+		outline-offset: 0.2em;
+	}
+	.wikiBlockToggle,
 	.wikiBlockReference {
 		font-size: 9pt;
 		opacity: 0.6;
@@ -349,9 +381,11 @@
 	}
 	.wikiBlock textarea {
 		box-sizing: border-box;
+		display: block;
 		width: 100%;
-		min-height: 3.9em;
-		resize: vertical;
+		min-height: 1.3em;
+		overflow: hidden;
+		resize: none;
 		border: 0;
 		outline: 0;
 		padding: 0;
@@ -360,6 +394,9 @@
 		font: inherit;
 		line-height: inherit;
 		white-space: pre-wrap;
+	}
+	.wikiBlock textarea[hidden] {
+		display: none;
 	}
 	.wikiBlockDelete,
 	#addWikiElement {
@@ -1030,9 +1067,6 @@
 		<img id="wikiLogo" src="header.png" alt="ScreenRite" />
 		<nav id="wikiTabs" role="tablist" aria-label="Wiki tabs"></nav>
 		<div id="wikiActions">
-			<button id="renameWikiTab" type="button" hidden>
-				Rename Current Tab
-			</button>
 			<button id="deleteWikiTab" type="button" hidden>
 				Delete Current Tab
 			</button>
@@ -1074,7 +1108,8 @@
 	let wikiTabs = [],
 		activeWikiTab = "",
 		wikiReferences = [],
-		unresolvedWikiReferences = [];
+		unresolvedWikiReferences = [],
+		collapsedWikiBlocks = new Set();
 
 	// The five kinds of screenplay line, in the order Tab cycles through
 	// them.
@@ -1644,7 +1679,6 @@
 		wikiHeader = document.getElementById("wikiHeader"),
 		wikiTabsEl = document.getElementById("wikiTabs"),
 		wikiEmpty = document.getElementById("wikiEmpty"),
-		renameWikiTabButton = document.getElementById("renameWikiTab"),
 		deleteWikiTabButton = document.getElementById("deleteWikiTab"),
 		wikiBlocksEl = document.getElementById("wikiBlocks"),
 		addWikiElementButton = document.getElementById("addWikiElement");
@@ -1925,6 +1959,10 @@
 		);
 	};
 	new ResizeObserver(updateWikiHeaderSpace).observe(wikiHeader);
+	const resizeWikiEditor = (editor) => {
+		editor.style.height = "auto";
+		editor.style.height = `${editor.scrollHeight}px`;
+	};
 	const renderWikiBlocks = () => {
 		const tab = currentWikiTab();
 		wikiBlocksEl.replaceChildren();
@@ -1946,9 +1984,31 @@
 
 			const header = document.createElement("div");
 			header.className = "wikiBlockHeader";
-			const reference = document.createElement("span");
-			reference.className = "wikiBlockReference";
-			reference.textContent = `${tab.name}:${block.index}`;
+			const toggle = document.createElement("button");
+			toggle.type = "button";
+			toggle.className = "wikiBlockToggle";
+			toggle.textContent = `${tab.name}:${block.index}`;
+			toggle.setAttribute(
+				"aria-expanded",
+				String(!collapsedWikiBlocks.has(block.id)),
+			);
+			toggle.setAttribute("aria-controls", `wiki-content-${block.id}`);
+			toggle.setAttribute(
+				"aria-label",
+				`${collapsedWikiBlocks.has(block.id) ? "Expand" : "Collapse"} ${tab.name}:${block.index}`,
+			);
+			toggle.addEventListener("click", () => {
+				if (collapsedWikiBlocks.has(block.id))
+					collapsedWikiBlocks.delete(block.id);
+				else collapsedWikiBlocks.add(block.id);
+				const collapsed = collapsedWikiBlocks.has(block.id);
+				editor.hidden = collapsed;
+				toggle.setAttribute("aria-expanded", String(!collapsed));
+				toggle.setAttribute(
+					"aria-label",
+					`${collapsed ? "Expand" : "Collapse"} ${tab.name}:${block.index}`,
+				);
+			});
 			const deleteButton = document.createElement("button");
 			deleteButton.type = "button";
 			deleteButton.className = "wikiBlockDelete";
@@ -1976,97 +2036,33 @@
 				tab.blocks = tab.blocks.filter(
 					(item) => item.id !== block.id,
 				);
+				collapsedWikiBlocks.delete(block.id);
 				tab.blocks.forEach((item, index) => (item.index = index + 1));
 				refreshReferenceTitles();
 				renderWikiBlocks();
 				save();
 			});
-			header.append(reference, deleteButton);
+			header.append(toggle, deleteButton);
 
 			const editor = document.createElement("textarea");
-			editor.rows = 3;
+			editor.id = `wiki-content-${block.id}`;
+			editor.rows = 1;
 			editor.value = block.text;
+			editor.hidden = collapsedWikiBlocks.has(block.id);
 			editor.spellcheck = false;
 			editor.setAttribute(
 				"aria-label",
 				`Wiki element ${tab.name}:${block.index}`,
 			);
 			editor.addEventListener("input", () => {
-				const parts = splitWikiTextBlocks(editor.value);
-				if (parts.length > 1) {
-					const position = tab.blocks.indexOf(block);
-					let nextIndex =
-						tab.blocks.reduce(
-							(maximum, item) => Math.max(maximum, item.index),
-							0,
-						) + 1;
-					const newBlocks = parts.slice(1).map((part) => ({
-						id: createWikiId(),
-						index: nextIndex++,
-						text: part.text,
-					}));
-					block.text = parts[0].text;
-					tab.blocks.splice(position + 1, 0, ...newBlocks);
-					tab.blocks.forEach((item, index) => (item.index = index + 1));
-					refreshReferenceTitles();
-					const caretOffset = editor.selectionStart;
-					const partIndex = Math.max(
-						0,
-						parts.findIndex(
-							(part) =>
-								caretOffset >= part.start &&
-								caretOffset <= part.end,
-						),
-					);
-					const selectedBlock =
-						partIndex === 0 ? block : newBlocks[partIndex - 1];
-					const selectedPart = parts[partIndex];
-					renderWikiBlocks();
-					const nextEditor = wikiBlocksEl.querySelector(
-						`[data-block-id="${selectedBlock.id}"] textarea`,
-					);
-					if (nextEditor) {
-						nextEditor.focus();
-						const offset = Math.min(
-							selectedPart.text.length,
-							Math.max(0, caretOffset - selectedPart.start),
-						);
-						nextEditor.setSelectionRange(offset, offset);
-					}
-				} else {
-					block.text = editor.value;
-				}
+				resizeWikiEditor(editor);
+				block.text = editor.value;
 				save();
 			});
 			element.append(header, editor);
 			wikiBlocksEl.append(element);
+			resizeWikiEditor(editor);
 		}
-	};
-	const renderWikiTabs = () => {
-		if (!wikiTabs.some((tab) => tab.id === activeWikiTab))
-			activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
-		wikiTabsEl.replaceChildren(
-			...wikiTabs.map((tab) => {
-				const button = document.createElement("button");
-				button.type = "button";
-				button.role = "tab";
-				button.textContent = tab.name;
-				button.setAttribute(
-					"aria-selected",
-					String(tab.id === activeWikiTab),
-				);
-				button.addEventListener("click", () => {
-					activeWikiTab = tab.id;
-					renderWikiTabs();
-				});
-				return button;
-			}),
-		);
-		const tab = currentWikiTab();
-		renameWikiTabButton.hidden = !tab;
-		deleteWikiTabButton.hidden = !tab;
-		renderWikiBlocks();
-		refreshReferenceTitles();
 	};
 	const wikiTabNameExists = (name, exceptId = "") =>
 		wikiTabs.some(
@@ -2074,12 +2070,143 @@
 				tab.id !== exceptId &&
 				tab.name.toLowerCase() === name.toLowerCase(),
 		);
+	const createWikiTabButton = (tab) => {
+		const button = document.createElement("button");
+		button.type = "button";
+		button.role = "tab";
+		button.textContent = tab.name;
+		button.setAttribute(
+			"aria-selected",
+			String(tab.id === activeWikiTab),
+		);
+		button.addEventListener("click", (event) => {
+			if (button.isContentEditable) return;
+			if (tab.id === activeWikiTab) {
+				beginWikiTabRename(tab, button, event);
+				return;
+			}
+			activeWikiTab = tab.id;
+			renderWikiTabs();
+		});
+		return button;
+	};
+	const beginWikiTabRename = (tab, button, event) => {
+		const originalName = tab.name;
+		let finished = false;
+		const finish = (commit, retryOnError = false) => {
+			if (finished) return;
+			const name = button.textContent.replace(/\u00a0/g, " ").trim();
+			const valid =
+				commit && name && !wikiTabNameExists(name, tab.id);
+			const changed = valid && name !== originalName;
+			if (commit && (!name || wikiTabNameExists(name, tab.id))) {
+				button.textContent = originalName;
+				if (name && wikiTabNameExists(name, tab.id)) {
+					setSaveStatus("A Tab with that name already exists");
+				} else
+					setSaveStatus("Tab names cannot be empty");
+				if (retryOnError) {
+					button.contentEditable = "true";
+					const selection = getSelection(),
+						range = document.createRange();
+					range.selectNodeContents(button);
+					selection.removeAllRanges();
+					selection.addRange(range);
+					button.focus();
+					return;
+				}
+			} else if (valid) tab.name = name;
+			else button.textContent = originalName;
+			finished = true;
+			button.removeEventListener("keydown", handleKeyDown);
+			button.contentEditable = "false";
+			if (changed) {
+				renderWikiBlocks();
+				refreshReferenceTitles();
+				save();
+			}
+		};
+		button.contentEditable = "true";
+		button.spellcheck = false;
+		const handleKeyDown = (keyEvent) => {
+			if (keyEvent.key === " " && !keyEvent.ctrlKey && !keyEvent.metaKey) {
+				keyEvent.preventDefault();
+				const selection = getSelection();
+				if (!selection || !selection.rangeCount) return;
+				const range = selection.getRangeAt(0);
+				if (
+					(range.startContainer !== button &&
+						!button.contains(range.startContainer)) ||
+					(range.endContainer !== button &&
+						!button.contains(range.endContainer))
+				)
+					return;
+				if (!document.execCommand("insertText", false, " ")) {
+					range.deleteContents();
+					const space = document.createTextNode("\u00a0");
+					range.insertNode(space);
+					range.setStart(space, 1);
+					range.collapse(true);
+					selection.removeAllRanges();
+					selection.addRange(range);
+				}
+			} else if (keyEvent.key === "Enter" && !keyEvent.isComposing) {
+				keyEvent.preventDefault();
+				finish(true, true);
+			} else if (keyEvent.key === "Escape") {
+				keyEvent.preventDefault();
+				finish(false);
+			}
+		};
+		button.addEventListener("keydown", handleKeyDown);
+		button.addEventListener("blur", () => finish(true), { once: true });
+		button.focus();
+		const position = document.caretPositionFromPoint?.(
+			event.clientX,
+			event.clientY,
+		);
+		const pointRange = document.caretRangeFromPoint?.(
+			event.clientX,
+			event.clientY,
+		);
+		const selection = getSelection(),
+			range = document.createRange();
+		let collapseToEnd = false;
+		if (position && button.contains(position.offsetNode))
+			range.setStart(position.offsetNode, position.offset);
+		else if (pointRange && button.contains(pointRange.startContainer))
+			range.setStart(
+				pointRange.startContainer,
+				pointRange.startOffset,
+			);
+		else {
+			range.selectNodeContents(button);
+			collapseToEnd =
+				event.clientX >= button.getBoundingClientRect().right;
+		}
+		range.collapse(collapseToEnd);
+		selection.removeAllRanges();
+		selection.addRange(range);
+	};
+	const renderWikiTabs = () => {
+		if (!wikiTabs.some((tab) => tab.id === activeWikiTab))
+			activeWikiTab = wikiTabs[0] ? wikiTabs[0].id : "";
+		wikiTabsEl.replaceChildren(...wikiTabs.map(createWikiTabButton));
+		const tab = currentWikiTab();
+		deleteWikiTabButton.hidden = !tab;
+		renderWikiBlocks();
+		refreshReferenceTitles();
+	};
 	const setWikiMode = (enabled) => {
 		document.body.classList.toggle("wiki-mode", enabled);
 		modeToggle.textContent = enabled ? "Script" : "Wiki";
 		sceneIndex.hidden = true;
 		indexToggle.setAttribute("aria-expanded", "false");
 		if (enabled) {
+			for (const editor of wikiBlocksEl.querySelectorAll(
+				"textarea:not([hidden])",
+			))
+				resizeWikiEditor(editor);
 			const editor = wikiBlocksEl.querySelector("textarea");
 			if (editor) editor.focus();
 		}
@@ -2122,24 +2249,6 @@
 			`[data-block-id="${block.id}"] textarea`,
 		);
 		if (editor) editor.focus();
-	});
-	document.getElementById("renameWikiTab").addEventListener("click", () => {
-		const tab = currentWikiTab();
-		if (!tab) return;
-		const enteredName = prompt("Rename this Tab:", tab.name);
-		if (enteredName === null) return;
-		const name = enteredName.trim();
-		if (!name) {
-			setSaveStatus("Tab names cannot be empty");
-			return;
-		}
-		if (wikiTabNameExists(name, tab.id)) {
-			setSaveStatus("A Tab with that name already exists");
-			return;
-		}
-		tab.name = name;
-		renderWikiTabs();
-		save();
 	});
 	document.getElementById("deleteWikiTab").addEventListener("click", () => {
 		const tab = currentWikiTab();
@@ -2258,6 +2367,7 @@
 			setSaveStatus("This Wiki reference no longer exists");
 			return;
 		}
+		collapsedWikiBlocks.delete(block.id);
 		activeWikiTab = tab.id;
 		renderWikiTabs();
 		setWikiMode(true);

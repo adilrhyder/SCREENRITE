@@ -83,8 +83,11 @@ actually send to someone else to install the app on their own PC.
 
 - **Wiki Tabs and references.** Wiki under Index switches from the
   screenplay editor to named, plain-text Tabs; enter a unique name in the
-  New Tab field and press Enter to create one. Add elements to a Tab,
-  with blank lines splitting text into separate numbered elements. In
+  New Tab field and press Enter to create one. Click the selected Tab's
+  name to rename it inline; press Enter to apply or Escape to cancel. A
+  duplicate name resets to the original name so you can try again. Each
+  element can contain multiple paragraphs separated by blank lines; use
+  Add Element to create a separate numbered element. In
   Script, select text within one screenplay element and choose Reference
   to link it to a Wiki element using `TabName:Index`; click linked text
   to open that element in Wiki. Wiki data and screenplay references are
